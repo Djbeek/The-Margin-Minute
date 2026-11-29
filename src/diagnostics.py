@@ -27,6 +27,10 @@ def clear_previous_outputs(output):
     for pattern in ("frame_*.png", "*.mp4"):
         for stale in output.glob(pattern):
             stale.unlink()
+    preview_dir = output / "preview"
+    if preview_dir.exists():
+        for stale in preview_dir.glob("preview_*.png"):
+            stale.unlink()
     for name in (
         "narration.wav", "captions.ass", "render.log", "blender.log",
         "ffmpeg.log", "metadata.json", "diagnostics.json",
