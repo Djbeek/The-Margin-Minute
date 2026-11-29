@@ -1,0 +1,62 @@
+[
+  {
+    "topic": "Why compound interest becomes powerful over time",
+    "angle": "Explain compounding with a simple illustrative example; avoid promising returns."
+  },
+  {
+    "topic": "What inflation actually measures",
+    "angle": "Explain a basket of goods and why personal inflation rates differ."
+  },
+  {
+    "topic": "Why prices rise when something is scarce",
+    "angle": "Explain supply, demand, and equilibrium with an everyday example."
+  },
+  {
+    "topic": "What the yield curve tells investors",
+    "angle": "Explain short and long bond yields without treating it as a certain recession predictor."
+  },
+  {
+    "topic": "The hidden cost of every financial decision",
+    "angle": "Explain opportunity cost with a relatable choice."
+  },
+  {
+    "topic": "What a stock buyback actually does",
+    "angle": "Explain share count and why buybacks are not automatically good or bad."
+  },
+  {
+    "topic": "What technically makes a recession",
+    "angle": "Distinguish common shorthand from official business-cycle dating."
+  },
+  {
+    "topic": "How central bank rates affect everyday borrowing",
+    "angle": "Trace policy rates to lending rates, with caveats."
+  },
+  {
+    "topic": "Why bond prices fall when yields rise",
+    "angle": "Explain the inverse relationship using an existing bond example."
+  },
+  {
+    "topic": "What market capitalization tells you",
+    "angle": "Explain share price times shares outstanding and what it does not measure."
+  },
+  {
+    "topic": "How an ETF works",
+    "angle": "Explain baskets of assets, shares, and intraday trading."
+  },
+  {
+    "topic": "Why a company can beat earnings and its stock still fall",
+    "angle": "Explain expectations, guidance, valuation, and market reaction."
+  },
+  {
+    "topic": "What liquidity means in financial markets",
+    "angle": "Explain how easily an asset can be traded without moving its price."
+  },
+  {
+    "topic": "How leverage magnifies gains and losses",
+    "angle": "Use a small illustrative example and clearly explain downside risk."
+  },
+  {
+    "topic": "Fiscal policy versus monetary policy",
+    "angle": "Contrast government taxing and spending with central-bank policy."
+  }
+]
