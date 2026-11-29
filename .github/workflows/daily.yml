@@ -37,6 +37,10 @@ jobs:
           python scripts/validate_content.py
       - name: Render animated Short
         run: python -m src.main
+      - name: Remove successful render intermediates
+        if: success()
+        run: |
+          rm -f output/frame_*.png output/narration.wav output/captions.ass
       - name: Upload pilot
         if: always()
         uses: actions/upload-artifact@v6
