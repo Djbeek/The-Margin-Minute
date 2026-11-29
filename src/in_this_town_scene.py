@@ -4,6 +4,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from src.timeline import scale_frame
 from src.shot_plan import CAMERA_PRESETS, scaled_shot_plan
+# Tight close-ups keep the town sign out of the top edge of the vertical frame.
+CAMERA_PRESETS["hero_close"] = ((-.7,-6.4,2.8),(-.7,-2.2,2.05),55)
+CAMERA_PRESETS["neighbor_close"] = ((2.0,-6.2,2.8),(2.0,-1.2,2.05),55)
 
 args=sys.argv[sys.argv.index("--")+1:]; out=args[0]; narration_seconds=float(args[1]) if len(args)>1 else 40.0
 BASELINE_END=960
@@ -104,18 +107,18 @@ for idx,frame in enumerate([80,230,390,560,740]):
 door=cube("Slamming door",(-3,-1,1.4),(1.55,.18,2.8),red)
 # A true hinge pivot makes the door swing around its left edge rather than its center.
 hinge=bpy.data.objects.new("Door hinge pivot",None); s.collection.objects.link(hinge); hinge.location=(-3.72,-1.13,1.4)
-door.parent=hinge; door.matrix_parent_inverse=hinge.matrix_world.inverted(); door.location=(.775,0,0)
+door.parent=hinge; door.location=(.775,0,0)
 # Visible trim, handle, and hinge details make the door read as a door in close-up.
 cube("Door frame left",(-3.88,-1,1.4),(.16,1.78,3.02),gold,.035)
 cube("Door frame right",(-2.12,-1,1.4),(.16,1.78,3.02),gold,.035)
 handle=cube("Door handle",(-2.48,-1.13,1.38),(.12,.12,.12),gold,.04)
-handle.parent=hinge; handle.matrix_parent_inverse=hinge.matrix_world.inverted(); handle.location=(1.24,-.02,-.02)
+handle.parent=hinge; handle.location=(1.24,-.02,-.02)
 for hz in [.45,1.35,2.35]:
  cube("Door hinge detail",(-3.72,-1.13,hz),(.08,.06,.22),black,.02)
 for f,ang in [(1,0),(70,0),(95,-1.15),(125,0),(960,0)]:
  hinge.rotation_euler[2]=ang; hinge.keyframe_insert(data_path="rotation_euler",frame=timeline_frame(f))
 # Hero reacts, signals, and finally dances. Each beat is visible in the actual camera cuts.
-for f,loc in [(1,(-.7,-2.2,0)),(250,(-.7,-2.2,0)),(410,(-.7,-2.2,.1)),(620,(-.7,-2.2,0)),(800,(.4,-2.2,0)),(960,(.4,-2.2,0))]:
+for f,loc in [(1,(-.7,-2.2,0)),(250,(-.7,-2.2,0)),(410,(-.7,-2.2,.1)),(620,(-.7,-2.2,0)),(790,(.4,-2.2,0)),(820,(.4,-2.2,.18)),(850,(.4,-2.2,0)),(880,(.4,-2.2,.18)),(920,(.4,-2.2,0)),(960,(.4,-2.2,.1))]:
  hero.location=loc; hero.keyframe_insert(data_path="location",frame=timeline_frame(f))
 for i,a in enumerate(ha):
  for f,v in [(1,0),(250,0),(420,1.2 if i==0 else -1.2),(600,1.2 if i==0 else -1.2),(760,0),(810,1.0 if i==0 else -1.0),(850,-.9 if i==0 else .9),(900,1.0 if i==0 else -1.0),(960,0)]:
@@ -130,10 +133,8 @@ for i,a in enumerate(na):
 for i,l in enumerate(nl):
  for f,v in [(1,0),(780,0),(810,-.55 if i==0 else .55),(850,.55 if i==0 else -.55),(900,-.55 if i==0 else .55),(960,0)]:
   l.rotation_euler[1]=v; l.keyframe_insert(data_path="rotation_euler",frame=timeline_frame(f))
-for f,z in [(1,0),(790,0),(820,.18),(850,0),(880,.18),(920,0),(960,.1)]:
- hero.location.z=z; hero.keyframe_insert(data_path="location",frame=timeline_frame(f))
- neighbor.location.z=z; neighbor.keyframe_insert(data_path="location",frame=timeline_frame(f))
-for f,loc in [(1,(2,-1.2,0)),(330,(2,-1.2,0)),(420,(2.5,-1.2,0)),(650,(2,-1.2,0)),(960,(2,-1.2,0))]:
+
+for f,loc in [(1,(2,-1.2,0)),(330,(2,-1.2,0)),(420,(2.5,-1.2,0)),(650,(2,-1.2,0)),(790,(2,-1.2,0)),(820,(2,-1.2,.18)),(850,(2,-1.2,0)),(880,(2,-1.2,.18)),(920,(2,-1.2,0)),(960,(2,-1.2,.1))]:
  neighbor.location=loc; neighbor.keyframe_insert(data_path="location",frame=timeline_frame(f))
 # Party lights and music-note props
 for x in [-3.8,3.8]:
