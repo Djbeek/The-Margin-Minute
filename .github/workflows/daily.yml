@@ -1,51 +1,44 @@
-name: The Margin Minute - Creative Preview
-
+name: The Margin Minute - Block World Animation
 on:
   workflow_dispatch:
-
 permissions:
   contents: read
-
 concurrency:
-  group: margin-minute-preview
+  group: margin-minute-block-world
   cancel-in-progress: false
-
 jobs:
-  build-preview:
+  render:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 90
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v6
-      - name: Set up Python
-        uses: actions/setup-python@v6
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.11"
           cache: pip
-      - name: Cache Kokoro model
-        uses: actions/cache@v4
+      - name: Install Blender and FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender ffmpeg
+      - uses: actions/cache@v4
         with:
           path: /tmp/kokoro-models
           key: kokoro-v1.0-onnx-models
-      - name: Install FFmpeg
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y ffmpeg
-      - name: Install dependencies
+      - name: Install Python dependencies
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
-      - name: Validate source and script data
+      - name: Validate
         run: |
-          python -m py_compile src/main.py
+          python -m py_compile src/main.py src/roblox_scene.py
           python -m json.tool scripts.json > /dev/null
-      - name: Generate creative preview
+      - name: Render animated Short
         run: python -m src.main
-      - name: Upload preview and voice auditions
+      - name: Upload rendered Short
         if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: margin-minute-creative-preview
+          name: margin-minute-block-world-pilot
           path: output/
           if-no-files-found: warn
           retention-days: 7
