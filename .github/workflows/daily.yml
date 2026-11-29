@@ -35,6 +35,10 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
+      - name: Validate source and script data
+        run: |
+          python -m py_compile src/main.py
+          python -m json.tool scripts.json > /dev/null
       - name: Generate creative preview
         run: python -m src.main
       - name: Upload preview and voice auditions
