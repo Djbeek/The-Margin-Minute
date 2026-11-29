@@ -6,7 +6,7 @@ from pathlib import Path
 from unittest.mock import patch
 from types import SimpleNamespace
 
-from src.diagnostics import PipelineError, validate_frames, validate_video
+from src.diagnostics import PipelineError, validate_frames, validate_video, clear_previous_outputs
 
 
 def probe_result(format_duration=40.0, video_duration=40.0, audio_duration=40.0, frame_rate="24/1"):
@@ -84,6 +84,28 @@ class ValidateFramesTests(unittest.TestCase):
             (Path(folder) / "frame_0001.png").touch()
             with self.assertRaisesRegex(PipelineError, "duplicate frame numbers"):
                 validate_frames(folder, expected_duration=0.01)
+
+
+
+class ClearPreviousOutputsTests(unittest.TestCase):
+    def test_removes_stale_frames_videos_and_metadata_but_keeps_unrelated_files(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            stale_names = [
+                "frame_0001.png", "in-this-town-pilot.mp4",
+                "in-this-town-every-lie-becomes-visible.mp4",
+                "narration.wav", "captions.ass", "metadata.json",
+                "diagnostics.json", "blender.log", "ffmpeg.log",
+            ]
+            for name in stale_names:
+                (root / name).touch()
+            keep = root / "notes.txt"
+            keep.touch()
+
+            clear_previous_outputs(root)
+
+            self.assertTrue(keep.exists())
+            self.assertFalse(any((root / name).exists() for name in stale_names))
 
 
 if __name__ == "__main__":
