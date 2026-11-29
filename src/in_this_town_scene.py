@@ -24,7 +24,15 @@ s.render.image_settings.file_format="PNG"; s.render.filepath=out+"/frame_"
 s.world.color=(.025,.035,.07)
 def mat(n,c,metal=0,emission=0):
  m=bpy.data.materials.new(n); m.diffuse_color=(*c,1); m.metallic=metal; m.roughness=.48
- if emission: m.use_nodes=True; m.node_tree.nodes["Principled BSDF"].inputs["Emission Color"].default_value=(*c,1); m.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value=emission
+ m.use_nodes=True
+ bsdf=m.node_tree.nodes.get("Principled BSDF")
+ if bsdf:
+  bsdf.inputs["Base Color"].default_value=(*c,1)
+  bsdf.inputs["Metallic"].default_value=metal
+  bsdf.inputs["Roughness"].default_value=.42
+  if emission:
+   bsdf.inputs["Emission Color"].default_value=(*c,1)
+   bsdf.inputs["Emission Strength"].default_value=emission
  return m
 def cube(n,loc,dim,ma,bev=.04):
  bpy.ops.mesh.primitive_cube_add(size=1,location=loc); o=bpy.context.object; o.name=n; o.dimensions=dim; bpy.ops.object.transform_apply(location=False,rotation=False,scale=True); o.data.materials.append(ma)
@@ -34,7 +42,8 @@ def txt(t,loc,size,ma):
  c=bpy.data.curves.new("Town sign","FONT"); c.body=t; c.size=size; o=bpy.data.objects.new(t,c); s.collection.objects.link(o); o.location=loc; o.rotation_euler=(math.pi/2,0,0); o.data.materials.append(ma); return o
 def light(loc,power,color,size):
  bpy.ops.object.light_add(type="AREA",location=loc); o=bpy.context.object; o.data.energy=power; o.data.color=color; o.data.shape="DISK"; o.data.size=size; o.rotation_euler=(Vector((0,0,1))-o.location).to_track_quat("-Z","Y").to_euler()
-grass=mat("Grass",(.1,.3,.16)); road=mat("Road",(.07,.09,.15)); skin=mat("Skin",(.83,.57,.38)); shirt=mat("Yellow hoodie",(.95,.55,.04)); blue=mat("Blue shirt",(.06,.22,.78)); black=mat("Black",(.012,.018,.03)); white=mat("White",(.95,.96,1)); brick=mat("Warm buildings",(.36,.18,.12)); teal=mat("Teal",(.04,.35,.32)); wave=mat("Soundwave cyan",(.05,.75,1),emission=2.2); red=mat("Danger red",(.95,.04,.08),emission=1.5)
+grass=mat("Grass",(.12,.42,.2)); road=mat("Road",(.055,.075,.12)); skin=mat("Skin",(.95,.63,.43)); shirt=mat("Yellow hoodie", (1.0,.58,.035),emission=.08); blue=mat("Blue shirt",(.045,.28,.95),emission=.06); black=mat("Black",(.012,.018,.03)); white=mat("White",(.98,.98,1),emission=.12); brick=mat("Warm buildings",(.48,.19,.11)); teal=mat("Teal",(.025,.42,.39)); wave=mat("Soundwave cyan",(.025,.48,.72),emission=.45); red=mat("Danger red",(.95,.025,.035),emission=.12)
+gold=mat("Warm gold", (1.0,.62,.08),emission=.18); meter_bg=mat("Meter face",(.08,.13,.2)); meter_text=mat("Meter lettering",(.9,.98,1),emission=.7); meter_low=mat("Meter green",(.12,.85,.38),emission=.5); meter_mid=mat("Meter amber",(1,.55,.06),emission=.5); meter_high=mat("Meter red",(1,.035,.035),emission=.6)
 cube("Town ground",(0,1,-.4),(40,40,.6),grass); cube("Main street",(0,-1,-.03),(40,5,.16),road)
 for x in [-10,-6,6,10]:
  cube("Town building",(x,5,2.5),(4,4,5),brick if x<0 else teal)
@@ -59,19 +68,29 @@ def character(name,x,y,top):
 hero,ha,hl=character("YOU",-.7,-2.2,shirt)
 neighbor,na,nl=character("Neighbor",2.0,-1.2,blue)
 # Loudness meter: each everyday sound makes the wave larger
-cube("Sound meter",(4.7,1.7,2.4),(2.2,.18,3.3),black)
-txt("VOLUME",(4.0,1.55,3.7),.26,white)
+cube("Sound meter housing",(4.7,1.7,2.4),(2.35,.3,3.45),black)
+cube("Sound meter bright face",(4.7,1.49,2.4),(2.12,.08,3.2),meter_bg,.06)
+txt("VOLUME",(4.0,1.42,3.72),.28,meter_text)
 for i,label in enumerate(["1x","2x","4x","8x"]):
- txt(label,(4.1,1.54,3.15-i*.62),.32,white)
+ z=3.18-i*.62
+ txt(label,(3.93,1.405,z),.3,meter_text)
+ cube("Meter level "+label,(4.9,1.405,z+.1),(0.72,.055,.16),[meter_low,meter_mid,meter_mid,meter_high][i],.025)
+cube("Meter needle",(4.75,1.36,1.03),(.95,.055,.09),gold,.025)
 # Rings are toruses animated larger toward camera for sound bursts
 for idx,frame in enumerate([80,230,390,560,740]):
  bpy.ops.mesh.primitive_torus_add(major_radius=.45,minor_radius=.045,major_segments=32,minor_segments=8,location=(0,-1.65,2.2))
  ring=bpy.context.object; ring.name="Expanding sound ring "+str(idx); ring.data.materials.append(wave)
  ring.rotation_euler=(math.pi/2,0,0)
- for f,sc in [(frame,(.2,.2,.2)),(frame+30,(2.4+idx*.7,2.4+idx*.7,2.4+idx*.7)),(frame+45,(3.1+idx*.8,3.1+idx*.8,3.1+idx*.8))]:
+ for f,sc in [(frame,(.18,.18,.18)),(frame+30,(1.05+idx*.12,1.05+idx*.12,1.05+idx*.12)),(frame+45,(1.35+idx*.12,1.35+idx*.12,1.35+idx*.12))]:
   ring.scale=sc; ring.keyframe_insert(data_path="scale",frame=timeline_frame(f))
 # Objects that create the escalating sounds
-door=cube("Slamming door",(-3,-1,1.4),(.2,1.4,2.8),red)
+door=cube("Slamming door",(-3,-1,1.4),(.22,1.55,2.8),red)
+# Visible trim, handle, and hinge details make the door read as a door in close-up.
+cube("Door frame left",(-3.88,-1,1.4),(.16,1.78,3.02),gold,.035)
+cube("Door frame right",(-2.12,-1,1.4),(.16,1.78,3.02),gold,.035)
+cube("Door handle",(-2.72,-1.84,1.38),(.12,.12,.12),gold,.04)
+for hz in [.45,1.35,2.35]:
+ cube("Door hinge",(-3.1,-1.83,hz),(.08,.06,.22),black,.02)
 for f,ang in [(1,0),(70,0),(95,-1.15),(125,0),(960,0)]:
  door.rotation_euler[1]=ang; door.keyframe_insert(data_path="rotation_euler",frame=timeline_frame(f))
 # Hero reacts with arms over ears, then steps out partying
@@ -92,7 +111,12 @@ for x in [-3.8,3.8]:
 for i in range(5):
  o=cube("Party confetti",( -3+i*1.5,-2,4+i%2),(.2,.2,.2),wave)
  for f,z in [(1,4+i%2),(790,4+i%2),(850,6+i%2),(960,4+i%2)]: o.location.z=z; o.keyframe_insert(data_path="location",frame=timeline_frame(f))
-light((0,-7,10),420,(.65,.8,1),9); light((-7,-1,5),180,(1,.2,.12),7)
+light((0,-7,10),1150,(.72,.84,1),10); light((-7,-1,5),650,(1,.42,.22),8); light((7,-2,6),800,(.35,.62,1),7)
+# Broad ambient fill keeps the character colors readable in every close-up.
+if s.world is None: s.world=bpy.data.worlds.new("Quietville world")
+s.world.use_nodes=True
+s.world.node_tree.nodes["Background"].inputs["Color"].default_value=(.22,.28,.38,1)
+s.world.node_tree.nodes["Background"].inputs["Strength"].default_value=.65
 # Fixed cameras plus timeline-marker cuts create readable shot changes every 2–4 seconds.
 # The shot plan is scaled with narration so the final party payoff stays in the ending.
 cameras={}
@@ -107,7 +131,7 @@ s.camera=cameras["establishing"]
 for shot_frame,camera_name in scaled_shot_plan(TARGET_END):
  marker = s.timeline_markers.new("SHOT - " + camera_name, frame=shot_frame)
  marker.camera = cameras[camera_name]
-s.view_settings.view_transform="Standard"; s.view_settings.look="Medium High Contrast"; s.view_settings.exposure=-1.0; s.view_settings.gamma=1.0
+s.view_settings.view_transform="Standard"; s.view_settings.look="Medium High Contrast"; s.view_settings.exposure=.35; s.view_settings.gamma=1.0
 # Blender 5 uses layered Actions without the legacy action.fcurves API.
 # Keyframes default to Bezier interpolation, so no explicit curve pass is needed.
 s.frame_set(1)
