@@ -19,7 +19,7 @@ jobs:
       - name: Install Blender and FFmpeg
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender ffmpeg
+          sudo apt-get install -y blender ffmpeg libegl1 libgl1
       - uses: actions/cache@v4
         with:
           path: /tmp/kokoro-models
