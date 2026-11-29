@@ -1,7 +1,10 @@
 """Tests for narration-scaled scene timing; no Blender or rendering required."""
 import unittest
+from pathlib import Path
 
 from src.timeline import scale_frame
+
+ROOT = Path(__file__).resolve().parents[1]
 
 
 class ScaleFrameTests(unittest.TestCase):
@@ -32,6 +35,17 @@ class ScaleFrameTests(unittest.TestCase):
     def test_rejects_frame_outside_source_timeline(self):
         with self.assertRaises(ValueError):
             scale_frame(961, 960, 720)
+
+
+class SceneTimelineIntegrationTests(unittest.TestCase):
+    def test_scene_frame_end_tracks_narration_duration(self):
+        scene = (ROOT / "src" / "in_this_town_scene.py").read_text(encoding="utf-8")
+        self.assertIn("TARGET_END=max(2, math.ceil((narration_seconds+0.25)*24))", scene)
+        self.assertIn("s.frame_end=TARGET_END", scene)
+
+    def test_every_scene_keyframe_uses_scaled_timing(self):
+        scene = (ROOT / "src" / "in_this_town_scene.py").read_text(encoding="utf-8")
+        self.assertEqual(scene.count("keyframe_insert("), scene.count("frame=timeline_frame(f)"))
 
 
 if __name__ == "__main__":
