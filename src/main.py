@@ -50,7 +50,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
   first_frame,frame_count=validate_frames(OUT)
   ffmpeg_cmd=["ffmpeg","-y","-framerate","24","-start_number",str(first_frame),"-i",str(OUT/"frame_%04d.png"),"-i",str(OUT/"narration.wav"),"-vf",f"scale=720:1280:flags=lanczos,subtitles={OUT/'captions.ass'}","-map","0:v:0","-map","1:a:0","-c:v","libx264","-preset","veryfast","-crf","18","-c:a","aac","-b:a","160k","-shortest","-movflags","+faststart",str(OUT/"in-this-town-pilot.mp4")]
   run_logged(ffmpeg_cmd,OUT/"ffmpeg.log","FFmpeg assembly",os.environ.copy(),timeout_seconds=900)
-  qa=validate_video(OUT/"in-this-town-pilot.mp4",frame_count)
+  qa=validate_video(OUT/"in-this-town-pilot.mp4",frame_count,dur)
   report["quality_check"]=qa
   report["status"]="success"
   (OUT/"metadata.json").write_text(json.dumps({"title":data["title"],"duration_seconds":qa["duration_seconds"],"format":"720x1280 vertical 24fps","visual_style":"Original Blender-rendered block-character animation","sources":data["sources"],"quality_check":qa},indent=2))
