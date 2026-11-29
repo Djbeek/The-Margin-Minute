@@ -1,152 +1,52 @@
 [
   {
-    "title": "Why Compound Interest Gets Powerful",
-    "description": "Compound interest means earning returns on earlier returns. Here is why time matters. #Economics #Finance #Money",
-    "narration": "What if your money could start earning money of its own? Compound interest is how that happens. Imagine you put one hundred dollars into an account that earns a hypothetical five percent each year. After the first year, you have one hundred and five dollars. The next year's five percent applies to the larger amount, not just your original hundred. That difference may look tiny at first. But over many years, each round builds on the last. This is why time can matter so much when saving or investing. The example is illustrative, and real returns are never guaranteed.",
+    "title": "Your Subscriptions Are Robbing You",
+    "description": "There's a tiny financial mafia hiding in your bank account. Six subscriptions at $10 each add up to $720 a year. Here's a quick way to find the charges you forgot about.\n\nThe Margin Minute makes money and economics make sense—with a little chaos.\n\n#PersonalFinance #MoneyTips #Subscriptions #SavingMoney #TheMarginMinute",
+    "sources": [
+      "https://www.consumerfinance.gov/consumer-tools/bank-accounts/",
+      "https://consumer.ftc.gov/articles/negative-option-marketing"
+    ],
     "scenes": [
       {
-        "heading": "A return on your return",
-        "caption": "Compound interest adds earnings to the balance that can grow next."
+        "visual": "hook",
+        "screen_title": "A CRIMINAL IN YOUR BANK ACCOUNT",
+        "narration": "There's a tiny criminal living in your bank account."
       },
       {
-        "heading": "Start with $100",
-        "caption": "A hypothetical five percent return makes the balance $105 after one year."
+        "visual": "drips",
+        "screen_title": "NINE BUCKS. TWELVE BUCKS. FIFTEEN.",
+        "narration": "He doesn't steal a thousand dollars at once. He takes nine bucks here, twelve bucks there."
       },
       {
-        "heading": "The base gets bigger",
-        "caption": "The next year's growth applies to $105, not just the original $100."
+        "visual": "subscriptions",
+        "screen_title": "STREAMING. MUSIC. THAT OLD GYM.",
+        "narration": "Streaming. Music. And that gym membership you forgot existed."
       },
       {
-        "heading": "Time does the heavy lifting",
-        "caption": "Each period builds on the growth from earlier periods."
+        "visual": "monthly",
+        "screen_title": "SIX TIMES TEN DOLLARS",
+        "narration": "If six subscriptions cost ten dollars each, that's sixty dollars every month."
       },
       {
-        "heading": "Remember the risk",
-        "caption": "Real investment returns vary, and losses are possible."
+        "visual": "yearly",
+        "screen_title": "SEVEN HUNDRED TWENTY DOLLARS",
+        "narration": "That's seven hundred and twenty dollars in a year."
+      },
+      {
+        "visual": "autopilot",
+        "screen_title": "THEY RENEW AUTOMATICALLY",
+        "narration": "And the sneakiest part? They renew while you're doing absolutely nothing."
+      },
+      {
+        "visual": "audit",
+        "screen_title": "DO A ONE-MINUTE AUDIT",
+        "narration": "Open your bank statement. Find every recurring charge. Cancel the ones you don't use."
+      },
+      {
+        "visual": "payoff",
+        "screen_title": "THE MAFIA HATES THIS",
+        "narration": "Your tiny financial mafia hates this one trick: actually checking your statements. Follow The Margin Minute for money lessons that pay you back."
       }
-    ],
-    "sources": [
-      "https://www.investor.gov/financial-tools-calculators/calculators/compound-interest-calculator"
-    ]
-  },
-  {
-    "title": "What Inflation Actually Measures",
-    "description": "Inflation tracks how prices change across a basket of goods and services. #Economics #Inflation #Finance",
-    "narration": "Why can your grocery bill rise even when some prices barely move? That's where inflation comes in. It does not mean every price goes up by the same amount. Economists measure it using a basket of items people commonly buy, such as food, housing, transportation, and medical care. They compare the basket's cost with its cost in an earlier period. If that overall cost rises, the measured price index rises too. Your personal experience can be different because your spending habits are different from the average basket. If rent takes up most of your budget, housing changes may matter much more to you.",
-    "scenes": [
-      {
-        "heading": "Not every price",
-        "caption": "Inflation measures broad price changes, not one item's price."
-      },
-      {
-        "heading": "A basket of purchases",
-        "caption": "Statistical agencies track categories like food, housing, and transport."
-      },
-      {
-        "heading": "Compare over time",
-        "caption": "The basket's cost is compared with an earlier period."
-      },
-      {
-        "heading": "A personal difference",
-        "caption": "Your own spending mix can make inflation feel higher or lower."
-      },
-      {
-        "heading": "The key idea",
-        "caption": "Inflation is an average measure, not a perfect personal budget."
-      }
-    ],
-    "sources": [
-      "https://www.bls.gov/cpi/"
-    ]
-  },
-  {
-    "title": "Why Scarcity Can Push Prices Up",
-    "description": "Supply and demand help explain why scarce goods can become more expensive. #Economics #Markets #Finance",
-    "narration": "Why does a limited-edition item sometimes cost more? The answer starts with scarcity and demand. Scarcity is part of the answer. When fewer units are available, buyers compete for a smaller supply. If demand stays strong while supply falls, sellers may be able to charge more. Economists describe this interaction through supply and demand. But scarcity alone does not guarantee a high price. If few people want the item, limited supply may not matter much. Price depends on both sides of the market: how much people want something and how much is available at different prices.",
-    "scenes": [
-      {
-        "heading": "A limited supply",
-        "caption": "Fewer available units can make buyers compete more intensely."
-      },
-      {
-        "heading": "Demand matters too",
-        "caption": "A scarce item is not valuable if nobody wants it."
-      },
-      {
-        "heading": "The market responds",
-        "caption": "Strong demand and tighter supply can put upward pressure on price."
-      },
-      {
-        "heading": "Not a guarantee",
-        "caption": "Scarcity alone does not ensure buyers will pay more."
-      },
-      {
-        "heading": "Two forces together",
-        "caption": "Prices reflect both willingness to buy and willingness to sell."
-      }
-    ],
-    "sources": [
-      "https://www.econlib.org/library/Topics/College/supplyanddemand.html"
-    ]
-  },
-  {
-    "title": "What Opportunity Cost Really Means",
-    "description": "Every choice has a next-best alternative you give up. #Economics #Money #DecisionMaking",
-    "narration": "Even a free choice can cost you something. Economics has a name for what you give up: opportunity cost. Imagine you have two free hours. You could work a shift and earn money, or spend that time studying for an exam. If you choose to study, the opportunity cost includes the wages you could have earned. It is not every possible alternative added together. It is the best alternative you did not choose. This idea helps explain why even free things can have a cost: your time and resources are limited. Good decisions compare what you gain with what you give up.",
-    "scenes": [
-      {
-        "heading": "Choices have trade-offs",
-        "caption": "Time and resources are limited, so choosing one option means giving up another."
-      },
-      {
-        "heading": "Two possible uses",
-        "caption": "You could work for pay or spend those hours studying."
-      },
-      {
-        "heading": "What gets sacrificed?",
-        "caption": "If you study, the forgone wages are part of the opportunity cost."
-      },
-      {
-        "heading": "Only the next-best option",
-        "caption": "Opportunity cost is not the sum of every alternative."
-      },
-      {
-        "heading": "A better decision tool",
-        "caption": "Compare the benefit you choose with the best option you leave behind."
-      }
-    ],
-    "sources": [
-      "https://www.econlib.org/library/Topics/College/opportunitycost.html"
-    ]
-  },
-  {
-    "title": "Why Bond Prices Move Opposite Yields",
-    "description": "Bond prices and market yields generally move in opposite directions. #Bonds #Economics #Finance",
-    "narration": "Here's a counterintuitive market rule: when bond yields rise, existing bond prices generally fall. Here is the intuition. Imagine a bond that pays a fixed amount of interest each year. If new bonds begin offering higher interest payments, that older fixed-payment bond becomes less attractive. Its market price may need to fall so that a new buyer earns a competitive yield. If market interest rates fall, the older bond's fixed payments can look more attractive, and its price may rise. The exact price movement depends on factors like the bond's maturity and credit risk. The important point is that a bond's coupon rate does not automatically change when its market price changes.",
-    "scenes": [
-      {
-        "heading": "A bond pays fixed interest",
-        "caption": "Many bonds promise set payments under specified terms."
-      },
-      {
-        "heading": "New rates rise",
-        "caption": "Newly issued bonds may offer more attractive yields."
-      },
-      {
-        "heading": "Older bonds adjust",
-        "caption": "The older bond's price can fall to compete with newer issues."
-      },
-      {
-        "heading": "Rates fall instead",
-        "caption": "Existing fixed payments may become more attractive, lifting prices."
-      },
-      {
-        "heading": "The relationship",
-        "caption": "Bond prices and yields generally move in opposite directions."
-      }
-    ],
-    "sources": [
-      "https://www.investor.gov/introduction-investing/investing-basics/investment-products/bonds"
     ]
   }
 ]
