@@ -45,11 +45,11 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
    cur=end
   (OUT/"captions.ass").write_text(header+"\n".join(events)+"\n")
   blender_env=os.environ.copy()
-  blender_cmd=["blender","-b","--python-exit-code","1","--python",str(ROOT/"src/in_this_town_scene.py"),"--",str(OUT)]
-  run_logged(blender_cmd,OUT/"blender.log","Blender render",blender_env)
+  blender_cmd=["blender","-b","-t","2","--python-exit-code","1","--python",str(ROOT/"src/in_this_town_scene.py"),"--",str(OUT),str(dur)]
+  run_logged(blender_cmd,OUT/"blender.log","Blender render",blender_env,timeout_seconds=3300)
   first_frame,frame_count=validate_frames(OUT)
   ffmpeg_cmd=["ffmpeg","-y","-framerate","24","-start_number",str(first_frame),"-i",str(OUT/"frame_%04d.png"),"-i",str(OUT/"narration.wav"),"-vf",f"subtitles={OUT/'captions.ass'}","-map","0:v:0","-map","1:a:0","-c:v","libx264","-preset","veryfast","-crf","18","-c:a","aac","-b:a","160k","-shortest","-movflags","+faststart",str(OUT/"in-this-town-pilot.mp4")]
-  run_logged(ffmpeg_cmd,OUT/"ffmpeg.log","FFmpeg assembly",os.environ.copy())
+  run_logged(ffmpeg_cmd,OUT/"ffmpeg.log","FFmpeg assembly",os.environ.copy(),timeout_seconds=900)
   qa=validate_video(OUT/"in-this-town-pilot.mp4",frame_count)
   report["quality_check"]=qa
   report["status"]="success"
