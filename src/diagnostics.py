@@ -55,7 +55,7 @@ def run_logged(command, log_path, label, env=None, timeout_seconds=3600):
     """Run a stage with live logs and a hard timeout."""
     started = time.monotonic()
     with open(log_path, "w", encoding="utf-8") as log:
-        log.write("$ " + " ".join(map(str, command)) + "\n")
+        log.write("$ " + " ".join(map(str, command)) + "\\n")
         log.flush()
         process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding='utf-8', errors='replace', bufsize=1, env=env)
         selector = selectors.DefaultSelector()
@@ -77,7 +77,7 @@ def run_logged(command, log_path, label, env=None, timeout_seconds=3600):
             selector.close(); process.stdout.close()
     if process.returncode:
         tail = Path(log_path).read_text(encoding="utf-8", errors="replace")[-7000:]
-        raise PipelineError(f"{label} failed (exit {process.returncode}).\nLog tail:\n" + tail)
+        raise PipelineError(f"{label} failed (exit {process.returncode}).\\nLog tail:\\n" + tail)
     print(f"{label} completed in {(time.monotonic() - started) / 60:.1f} minutes.", flush=True)
     return process
 
