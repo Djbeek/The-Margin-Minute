@@ -105,8 +105,8 @@ for camera_name,(location,target,lens) in CAMERA_PRESETS.items():
  cameras[camera_name]=cam
 s.camera=cameras["establishing"]
 for shot_frame,camera_name in scaled_shot_plan(TARGET_END):
- marker=s.timeline_markers.new("SHOT - "+camera_name,frame=shot_frame)
- marker.camera=cameras[camera_name]
+ marker = s.timeline_markers.new("SHOT - " + camera_name, frame=shot_frame)
+ marker.camera = cameras[camera_name]
 s.view_settings.view_transform="Standard"; s.view_settings.look="Medium High Contrast"
 # Blender 5 uses layered Actions without the legacy action.fcurves API.
 # Keyframes default to Bezier interpolation, so no explicit curve pass is needed.
