@@ -18,7 +18,7 @@ FRAMES = OUT / "frames"
 MODELS = Path("/tmp/kokoro-models")
 W, H, FPS = 1080, 1920, 30
 VOICE = os.getenv("VOICE", "am_adam")
-MODEL_URL = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/"
+MODEL_URL = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.1/"
 MODEL_PATH = MODELS / "kokoro-v1.0.onnx"
 VOICES_PATH = MODELS / "voices-v1.0.bin"
 
