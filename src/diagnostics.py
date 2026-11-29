@@ -21,6 +21,19 @@ def require_tool(name):
     return path
 
 
+def clear_previous_outputs(output):
+    """Remove known products from a prior run so artifacts cannot mix episodes."""
+    output = Path(output)
+    for pattern in ("frame_*.png", "*.mp4"):
+        for stale in output.glob(pattern):
+            stale.unlink()
+    for name in (
+        "narration.wav", "captions.ass", "render.log", "blender.log",
+        "ffmpeg.log", "metadata.json", "diagnostics.json",
+    ):
+        (output / name).unlink(missing_ok=True)
+
+
 def preflight(root, output):
     report = {"checks": [], "repairs": [], "errors": []}
     for tool in ("blender", "ffmpeg", "ffprobe"):
@@ -42,10 +55,7 @@ def preflight(root, output):
             raise PipelineError(f"Missing graphics runtime library: {lib}")
         report["checks"].append(f"{lib}: present")
     output.mkdir(parents=True, exist_ok=True)
-    for stale in output.glob("frame_*.png"):
-        stale.unlink()
-    for stale in (output / "in-this-town-pilot.mp4", output / "render.log"):
-        stale.unlink(missing_ok=True)
+    clear_previous_outputs(output)
     os.environ.setdefault("LIBGL_ALWAYS_SOFTWARE", "1")
     os.environ.setdefault("EGL_PLATFORM", "surfaceless")
     os.environ.setdefault("PYOPENGL_PLATFORM", "egl")
