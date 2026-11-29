@@ -120,7 +120,8 @@ s.render.use_persistent_data=True
 s.render.filepath=out+"/frame_"
 s.render.resolution_percentage=50
 s.render.use_overwrite=True
-s.frame_change_post.append(report_progress)
+if report_progress not in bpy.app.handlers.frame_change_post:
+ bpy.app.handlers.frame_change_post.append(report_progress)
 if RENDER_MODE=="preview":
  preview_dir=Path(out)/"preview"; preview_dir.mkdir(parents=True,exist_ok=True)
  sample_count=8
