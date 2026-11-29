@@ -87,6 +87,12 @@ def character(name,x,y,top):
  return root,arms,legs
 hero,ha,hl=character("YOU",-.7,-2.2,shirt)
 neighbor,na,nl=character("Neighbor",2.0,-1.2,blue)
+# A few recurring townspeople make the final "entire town" payoff believable.
+townies=[
+ character("Townie Coral",-4.2,-.7,teal),
+ character("Townie Red",4.1,-.5,red),
+ character("Townie Blue",5.6,1.0,blue),
+]
 # Loudness meter: each everyday sound makes the wave larger
 cube("Sound meter housing",(4.7,1.7,2.4),(2.35,.3,3.45),black)
 cube("Sound meter bright face",(4.7,1.49,2.4),(2.12,.08,3.2),meter_bg,.06)
@@ -133,6 +139,17 @@ for i,a in enumerate(na):
 for i,l in enumerate(nl):
  for f,v in [(1,0),(780,0),(810,-.55 if i==0 else .55),(850,.55 if i==0 else -.55),(900,-.55 if i==0 else .55),(960,0)]:
   l.rotation_euler[1]=v; l.keyframe_insert(data_path="rotation_euler",frame=timeline_frame(f))
+# The townspeople stay still while the rule escalates, then join the party together.
+for townie_index,(root,arms,legs) in enumerate(townies):
+ for i,a in enumerate(arms):
+  for f,v in [(1,0),(780,0),(810,1.0 if i==0 else -1.0),(850,-.85 if i==0 else .85),(900,1.0 if i==0 else -1.0),(960,0)]:
+   a.rotation_euler[1]=v; a.keyframe_insert(data_path="rotation_euler",frame=timeline_frame(f))
+ for i,l in enumerate(legs):
+  for f,v in [(1,0),(780,0),(810,.55 if i==0 else -.55),(850,-.55 if i==0 else .55),(900,.55 if i==0 else -.55),(960,0)]:
+   l.rotation_euler[1]=v; l.keyframe_insert(data_path="rotation_euler",frame=timeline_frame(f))
+ base_x,base_y=root.location.x,root.location.y
+ for f,z in [(1,0),(790,0),(820,.16),(850,0),(880,.16),(920,0),(960,.08)]:
+  root.location=(base_x,base_y,z); root.keyframe_insert(data_path="location",frame=timeline_frame(f))
 
 for f,loc in [(1,(2,-1.2,0)),(330,(2,-1.2,0)),(420,(2.5,-1.2,0)),(650,(2,-1.2,0)),(790,(2,-1.2,0)),(820,(2,-1.2,.18)),(850,(2,-1.2,0)),(880,(2,-1.2,.18)),(920,(2,-1.2,0)),(960,(2,-1.2,.1))]:
  neighbor.location=loc; neighbor.keyframe_insert(data_path="location",frame=timeline_frame(f))
