@@ -25,7 +25,7 @@ def main():
    report["checks"].append(n+" checksum verified")
   t=Kokoro(str(MODEL),str(VOICES))
   try:
-   audio,sr=t.create(data["narration"],voice=os.getenv("VOICE","am_adam"),speed=1.04,lang="en-us"); dur=len(audio)/sr
+   audio,sr=t.create(data["narration"],voice=os.getenv("VOICE","am_adam"),speed=0.97,lang="en-us"); dur=len(audio)/sr
    if dur <= 0: raise PipelineError("Narration synthesis returned empty audio.")
    sf.write(str(OUT/"narration.wav"),audio,sr,subtype="PCM_16")
   finally: t.voices.close()
