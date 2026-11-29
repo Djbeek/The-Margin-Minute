@@ -85,6 +85,7 @@ def run_logged(command, log_path, label, env=None, timeout_seconds=3600):
 
 def validate_frames(output, expected_duration=None, fps=24):
     """Require a complete frame sequence beginning at frame 1 and covering narration."""
+    output = Path(output)
     frames = list(output.glob("frame_*.png"))
     if not frames:
         raise PipelineError("Blender completed but produced zero frame_*.png files.")
