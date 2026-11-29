@@ -9,11 +9,12 @@ The videos use original block-character 3D animation rendered in Blender, Kokoro
 ## Render an episode
 1. Open GitHub Actions.
 2. Choose **In This Town - Animated Short**.
-3. Select branch **in-this-town**, then **Run workflow**.
-4. Choose **pilot** to reproduce the original pilot, or select **season-1-episode-1** through **season-1-episode-10**.
-5. Download the matching **in-this-town-[episode ID]** artifact.
-6. Review the MP4 before publishing.
+3. Pushes to **in-this-town** automatically create a safe sampled preview of the pilot.
+4. To render a different episode or create the final video, open Actions and choose **Run workflow**.
+5. Select **pilot** or **season-1-episode-1** through **season-1-episode-10**.
+6. Choose **preview** first; choose **full** only after the preview is approved.
+7. Download the matching artifact and review the actual MP4 before publishing.
 
-The pilot remains the default. Season One scripts are selected from `season_one_scripts.json`; the workflow does not render automatically on pushes.
+The pilot remains the default. Season One scripts are selected from `season_one_scripts.json`. Push-triggered runs always use the safe preview mode; full video rendering is manual.
 
 No paid generation API or key is required. GitHub Actions usage is subject to free-tier limits. No view count can be guaranteed.
