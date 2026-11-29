@@ -47,6 +47,16 @@ class SceneTimelineIntegrationTests(unittest.TestCase):
         scene = (ROOT / "src" / "in_this_town_scene.py").read_text(encoding="utf-8")
         self.assertEqual(scene.count("keyframe_insert("), scene.count("frame=timeline_frame(f)"))
 
+    def test_final_video_renders_at_native_vertical_resolution(self):
+        scene = (ROOT / "src" / "in_this_town_scene.py").read_text(encoding="utf-8")
+        self.assertIn('s.render.resolution_percentage=35 if RENDER_MODE=="preview" else 100', scene)
+        self.assertNotIn('s.render.resolution_percentage=50', scene)
+
+    def test_door_uses_a_real_hinge_pivot(self):
+        scene = (ROOT / "src" / "in_this_town_scene.py").read_text(encoding="utf-8")
+        self.assertIn('Door hinge pivot', scene)
+        self.assertIn('hinge.rotation_euler[2]=ang', scene)
+
 
 if __name__ == "__main__":
     unittest.main()
