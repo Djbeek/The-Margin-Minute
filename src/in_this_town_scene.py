@@ -1,11 +1,13 @@
 import bpy, math, sys
 from mathutils import Vector
-out=sys.argv[sys.argv.index("--")+1]
+args=sys.argv[sys.argv.index("--")+1:]; out=args[0]; narration_seconds=float(args[1]) if len(args)>1 else 40.0
 bpy.ops.object.select_all(action="SELECT"); bpy.ops.object.delete(use_global=False)
 s=bpy.context.scene
 available_engines={item.identifier for item in bpy.types.RenderSettings.bl_rna.properties["engine"].enum_items}
 s.render.engine="BLENDER_EEVEE_NEXT" if "BLENDER_EEVEE_NEXT" in available_engines else "BLENDER_EEVEE"
-s.render.resolution_x=720; s.render.resolution_y=1280; s.render.resolution_percentage=100
+s.render.resolution_x=720; s.render.resolution_y=1280; s.render.resolution_percentage=50
+s.render.threads_mode="FIXED"; s.render.threads=2
+if hasattr(s, "eevee") and hasattr(s.eevee, "taa_render_samples"): s.eevee.taa_render_samples=8
 s.render.fps=24; s.frame_start=1; s.frame_end=960
 s.render.image_settings.file_format="PNG"; s.render.filepath=out+"/frame_"
 s.world.color=(.025,.035,.07)
@@ -87,4 +89,15 @@ for f,lens in [(1,46),(180,52),(360,46),(560,55),(760,48),(960,52)]:
 s.view_settings.view_transform="Standard"; s.view_settings.look="Medium High Contrast"
 # Blender 5 uses layered Actions without the legacy action.fcurves API.
 # Keyframes default to Bezier interpolation, so no explicit curve pass is needed.
-s.frame_set(1); bpy.ops.render.render(animation=True)
+s.frame_set(1)
+def report_progress(scene):
+ f=scene.frame_current
+ if f == 1 or f % 24 == 0 or f == scene.frame_end:
+  print(f"RENDER_PROGRESS frame={f}/{scene.frame_end} percent={100*f/scene.frame_end:.1f}", flush=True)
+s.render.use_persistent_data=True
+s.render.filepath=out+"/frame_"
+s.render.resolution_percentage=50
+s.render.use_overwrite=True
+s.frame_change_post.append(report_progress)
+print(f"Starting render: {s.frame_end} frames at 360x640 internal resolution.", flush=True)
+bpy.ops.render.render(animation=True)
