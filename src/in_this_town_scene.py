@@ -10,7 +10,7 @@ CAMERA_PRESETS["neighbor_close"] = ((2.0,-8.0,3.25),(2.0,-1.2,2.05),48)
 CAMERA_PRESETS["door_detail"] = ((-6.6,-9.0,4.0),(-3.0,-1.0,1.45),38)
 CAMERA_PRESETS["meter_detail"] = ((7.0,-7.5,3.7),(7.0,1.5,2.35),42)
 CAMERA_PRESETS["party_close"] = ((0.0,-9.0,4.2),(0.0,-1.8,2.0),46)
-CAMERA_PRESETS["party_wide"] = ((0.0,-19.0,8.0),(0.0,0.0,2.0),38)
+CAMERA_PRESETS["party_wide"] = ((0.0,-21.0,8.6),(0.0,0.0,2.25),40)
 
 args=sys.argv[sys.argv.index("--")+1:]; out=args[0]; narration_seconds=float(args[1]) if len(args)>1 else 40.0
 BASELINE_END=960
@@ -69,6 +69,13 @@ def light(loc,power,color,size):
 grass=mat("Grass",(.12,.42,.2)); road=mat("Road",(.055,.075,.12)); skin=mat("Skin",(.95,.63,.43)); shirt=mat("Yellow hoodie", (1.0,.58,.035),emission=.08); blue=mat("Blue shirt",(.045,.28,.95),emission=.06); black=mat("Black",(.012,.018,.03)); white=mat("White",(.98,.98,1),emission=.12); brick=mat("Warm buildings",(.48,.19,.11)); teal=mat("Teal",(.025,.42,.39)); wave=mat("Soundwave cyan",(.025,.48,.72),emission=.45); red=mat("Danger red",(.95,.025,.035),emission=.12)
 gold=mat("Warm gold", (1.0,.62,.08),emission=.18); meter_bg=mat("Meter face",(.08,.13,.2)); meter_text=mat("Meter lettering",(.9,.98,1),emission=.7); meter_low=mat("Meter green",(.12,.85,.38),emission=.5); meter_mid=mat("Meter amber",(1,.55,.06),emission=.5); meter_high=mat("Meter red",(1,.035,.035),emission=.6)
 cube("Town ground",(0,1,-.4),(60,60,.6),grass)
+sky=mat("Clear blue sky",(.12,.43,.82),emission=.08)
+cube("Sky backdrop",(0,17,11),(70,.25,24),sky,0)
+cloud=mat("Soft white clouds",(.92,.96,1.0))
+for cx,cz,scale in [(-16,9,1.7),(-10,11,1.2),(10,10,1.5),(16,12,1.1),(2,13,1.0)]:
+ for dx,dz,r in [(-.8,0,.8),(0,.25,1.0),(.8,0,.75)]:
+  bpy.ops.mesh.primitive_uv_sphere_add(segments=10,ring_count=6,radius=r*scale,location=(cx+dx*scale,16.7,cz+dz*scale))
+  bpy.context.object.name="Low poly sky cloud"; bpy.context.object.data.materials.append(cloud)
 sidewalk=mat("Warm concrete",(.58,.57,.53)); asphalt=mat("Asphalt",(.075,.09,.12)); glass=mat("Blue glass",(.08,.36,.58),metal=.18); trim=mat("Cream trim",(.92,.82,.62)); roof=mat("Roof terracotta",(.52,.12,.075)); foliage=mat("Leaf green",(.08,.34,.12)); trunk=mat("Tree bark",(.22,.095,.045))
 cube("Main street",(0,-1.8,-.03),(50,7,.16),asphalt)
 cube("Front sidewalk",(0,2.15,.02),(50,1.2,.22),sidewalk)
@@ -136,6 +143,10 @@ townies=[
  character("Townie Coral",-4.2,-.7,teal),
  character("Townie Red",4.1,-.5,red),
  character("Townie Blue",5.6,1.0,blue),
+ character("Townie Green",-6.4,-.1,foliage),
+ character("Townie Gold",6.6,-.1,gold),
+ character("Townie Purple",-2.9,1.5,mat("Purple jacket",(.38,.12,.7))),
+ character("Townie Pink",3.0,1.5,mat("Pink jacket",(.85,.16,.42))),
 ]
 # Loudness meter: each everyday sound makes the wave larger
 cube("Sound meter housing",(7.2,1.7,2.4),(2.35,.3,3.45),black)
@@ -186,13 +197,13 @@ for i,l in enumerate(nl):
 # The townspeople stay still while the rule escalates, then join the party together.
 for townie_index,(root,arms,legs) in enumerate(townies):
  for i,a in enumerate(arms):
-  for f,v in [(1,0),(780,0),(810,1.0 if i==0 else -1.0),(850,-.85 if i==0 else .85),(900,1.0 if i==0 else -1.0),(960,0)]:
+  for f,v in [(1,0),(780,0),(810,1.35 if i==0 else -1.35),(850,1.35 if i==0 else -1.35),(870,-1.35 if i==0 else 1.35),(890,-1.35 if i==0 else 1.35),(910,1.35 if i==0 else -1.35),(930,1.35 if i==0 else -1.35),(960,0)]:
    a.rotation_euler[1]=v; a.keyframe_insert(data_path="rotation_euler",frame=timeline_frame(f))
  for i,l in enumerate(legs):
-  for f,v in [(1,0),(780,0),(810,.55 if i==0 else -.55),(850,-.55 if i==0 else .55),(900,.55 if i==0 else -.55),(960,0)]:
+  for f,v in [(1,0),(780,0),(810,.75 if i==0 else -.75),(850,.75 if i==0 else -.75),(870,-.75 if i==0 else .75),(890,-.75 if i==0 else .75),(910,.75 if i==0 else -.75),(930,.75 if i==0 else -.75),(960,0)]:
    l.rotation_euler[1]=v; l.keyframe_insert(data_path="rotation_euler",frame=timeline_frame(f))
  base_x,base_y=root.location.x,root.location.y
- for f,z in [(1,0),(790,0),(820,.16),(850,0),(880,.16),(920,0),(960,.08)]:
+ for f,z in [(1,0),(790,0),(820,.22),(850,.22),(870,0),(890,.22),(910,.22),(930,0),(960,.08)]:
   root.location=(base_x,base_y,z); root.keyframe_insert(data_path="location",frame=timeline_frame(f))
 
 for f,loc in [(1,(2,-1.2,0)),(330,(2,-1.2,0)),(420,(2.5,-1.2,0)),(650,(2,-1.2,0)),(790,(2,-1.2,0)),(820,(2,-1.2,.18)),(850,(2,-1.2,0)),(880,(2,-1.2,.18)),(920,(2,-1.2,0)),(960,(2,-1.2,.1))]:
@@ -243,7 +254,7 @@ if RENDER_MODE=="preview":
  preview_dir=Path(out)/"preview"; preview_dir.mkdir(parents=True,exist_ok=True)
  sample_count=8
  # Sample story beats mid-action, not only the instant a camera cut begins.
- sample_source_frames=[1,100,245,325,410,500,830,940]
+ sample_source_frames=[1,100,245,325,410,500,850,940]
  sample_frames=[min(TARGET_END,max(1,timeline_frame(frame))) for frame in sample_source_frames]
  s.render.resolution_percentage=55
  print(f"Starting SAFE PREVIEW: {len(sample_frames)} sampled frames at 396x704 internal resolution; no video render.",flush=True)
