@@ -48,26 +48,26 @@ def draw_visual(draw, idx, scene):
     cx, cy = 540, 610
     if "bond" in key or "yield" in key or "coupon" in key or "interest" in key:
         coral = (255, 151, 132)
-        if "fixed" in key or "payments" in key:
+        if idx == 1:
             rounded(draw, (260, 390, 820, 810), (30, 53, 78), ACCENT, 34, 4)
             centered(draw, (540, 455), "BOND CERTIFICATE", font(38, True), WHITE)
             centered(draw, (540, 570), "COUPON", font(30, True), MUTED)
             centered(draw, (540, 635), "5%  •  FIXED", font(56, True), ACCENT)
             centered(draw, (540, 735), "Payment terms stay the same", font(25), WHITE)
-        elif "newly" in key or "new rates" in key or "higher" in key:
+        elif idx == 2:
             rounded(draw, (140, 420, 485, 780), (30, 53, 78), ACCENT, 28, 4)
             rounded(draw, (595, 420, 940, 780), (30, 53, 78), coral, 28, 4)
             centered(draw, (312, 480), "OLD BOND", font(32, True), WHITE)
             centered(draw, (312, 600), "5%", font(76, True), ACCENT)
             centered(draw, (767, 480), "NEW BOND", font(32, True), WHITE)
             centered(draw, (767, 600), "7%", font(76, True), coral)
-            centered(draw, (540, 835), "New issues offer a higher yield", font(29, True), WHITE)
-        elif "price" in key or "fall" in key or "less attractive" in key or "competitive" in key:
+            centered(draw, (540, 835), "Illustrative yields", font(29, True), WHITE)
+        elif idx == 3:
             rounded(draw, (170, 420, 910, 790), (30, 53, 78), None, 28)
             centered(draw, (540, 485), "OLDER BOND", font(34, True), WHITE)
             centered(draw, (540, 590), "MARKET PRICE", font(31, True), MUTED)
-            centered(draw, (540, 685), "↓  ADJUSTS DOWN", font(54, True), coral)
-        elif "rates fall" in key or "attractive" in key or "rise" in key:
+            centered(draw, (540, 685), "↓  PRICE FALLS", font(54, True), coral)
+        elif idx == 4:
             rounded(draw, (170, 420, 910, 790), (30, 53, 78), None, 28)
             centered(draw, (540, 490), "MARKET RATES FALL", font(40, True), ACCENT)
             centered(draw, (540, 600), "EXISTING BOND", font(34, True), WHITE)
