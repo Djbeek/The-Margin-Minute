@@ -18,7 +18,7 @@ s.render.engine="BLENDER_EEVEE_NEXT" if "BLENDER_EEVEE_NEXT" in available_engine
 RENDER_MODE=os.getenv("RENDER_MODE","preview").strip().lower()
 s.render.resolution_x=720; s.render.resolution_y=1280; s.render.resolution_percentage=25 if RENDER_MODE=="preview" else 50
 s.render.threads_mode="FIXED"; s.render.threads=2
-if hasattr(s, "eevee") and hasattr(s.eevee, "taa_render_samples"): s.eevee.taa_render_samples=2 if RENDER_MODE=="preview" else 8
+if hasattr(s, "eevee") and hasattr(s.eevee, "taa_render_samples"): s.eevee.taa_render_samples=16 if RENDER_MODE=="preview" else 64
 s.render.fps=24; s.frame_start=1; s.frame_end=TARGET_END
 s.render.image_settings.file_format="PNG"; s.render.filepath=out+"/frame_"
 s.world.color=(.025,.035,.07)
@@ -88,11 +88,11 @@ for f,loc in [(1,(2,-1.2,0)),(330,(2,-1.2,0)),(420,(2.5,-1.2,0)),(650,(2,-1.2,0)
 # Party lights and music-note props
 for x in [-3.8,3.8]:
  bpy.ops.object.light_add(type="POINT",location=(x,-1,5)); l=bpy.context.object; l.data.energy=0; l.data.color=(.2,.5,1)
- for f,p in [(1,0),(760,0),(810,900),(960,1200)]: l.data.energy=p; l.data.keyframe_insert(data_path="energy",frame=timeline_frame(f))
+ for f,p in [(1,0),(760,0),(810,220),(960,300)]: l.data.energy=p; l.data.keyframe_insert(data_path="energy",frame=timeline_frame(f))
 for i in range(5):
  o=cube("Party confetti",( -3+i*1.5,-2,4+i%2),(.2,.2,.2),wave)
  for f,z in [(1,4+i%2),(790,4+i%2),(850,6+i%2),(960,4+i%2)]: o.location.z=z; o.keyframe_insert(data_path="location",frame=timeline_frame(f))
-light((0,-7,10),1900,(.65,.8,1),9); light((-7,-1,5),900,(1,.2,.12),7)
+light((0,-7,10),420,(.65,.8,1),9); light((-7,-1,5),180,(1,.2,.12),7)
 # Fixed cameras plus timeline-marker cuts create readable shot changes every 2–4 seconds.
 # The shot plan is scaled with narration so the final party payoff stays in the ending.
 cameras={}
@@ -107,7 +107,7 @@ s.camera=cameras["establishing"]
 for shot_frame,camera_name in scaled_shot_plan(TARGET_END):
  marker = s.timeline_markers.new("SHOT - " + camera_name, frame=shot_frame)
  marker.camera = cameras[camera_name]
-s.view_settings.view_transform="Standard"; s.view_settings.look="Medium High Contrast"
+s.view_settings.view_transform="Standard"; s.view_settings.look="Medium High Contrast"; s.view_settings.exposure=-1.0; s.view_settings.gamma=1.0
 # Blender 5 uses layered Actions without the legacy action.fcurves API.
 # Keyframes default to Bezier interpolation, so no explicit curve pass is needed.
 s.frame_set(1)
@@ -125,7 +125,7 @@ if report_progress not in bpy.app.handlers.frame_change_post:
 if RENDER_MODE=="preview":
  preview_dir=Path(out)/"preview"; preview_dir.mkdir(parents=True,exist_ok=True)
  sample_count=8
- sample_frames=sorted(set(max(1,min(TARGET_END,round(1+i*(TARGET_END-1)/(sample_count-1)))) for i in range(sample_count)))
+ cuts=[frame for frame,_ in scaled_shot_plan(TARGET_END)]\n sample_indices=[round(i*(len(cuts)-1)/(sample_count-1)) for i in range(sample_count)]\n sample_frames=[cuts[i] for i in sample_indices]
  s.render.resolution_percentage=25
  print(f"Starting SAFE PREVIEW: {len(sample_frames)} sampled frames at 180x320 internal resolution; no video render.",flush=True)
  for index,frame in enumerate(sample_frames,1):
