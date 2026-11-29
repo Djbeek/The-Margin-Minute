@@ -61,7 +61,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
   else:
    first_frame,frame_count=validate_frames(OUT,expected_duration=dur,fps=24)
    video_path=OUT/output_filename(data["title"])
-   ffmpeg_cmd=["ffmpeg","-y","-framerate","24","-start_number",str(first_frame),"-i",str(OUT/"frame_%04d.png"),"-i",str(OUT/"narration.wav"),"-vf",f"scale=720:1280:flags=lanczos,subtitles={OUT/'captions.ass'}","-map","0:v:0","-map","1:a:0","-c:v","libx264","-preset","veryfast","-crf","18","-c:a","aac","-b:a","160k","-shortest","-movflags","+faststart",str(video_path)]
+   ffmpeg_cmd=["ffmpeg","-y","-framerate","24","-start_number",str(first_frame),"-i",str(OUT/"frame_%04d.png"),"-i",str(OUT/"narration.wav"),"-vf",f"scale=720:1280:flags=lanczos,subtitles={OUT/'captions.ass'}","-map","0:v:0","-map","1:a:0","-c:v","libx264","-preset","veryfast","-crf","18","-pix_fmt","yuv420p","-c:a","aac","-b:a","160k","-af","loudnorm=I=-16:TP=-1.5:LRA=11","-shortest","-movflags","+faststart",str(video_path)]
    run_logged(ffmpeg_cmd,OUT/"ffmpeg.log","FFmpeg assembly",os.environ.copy(),timeout_seconds=900)
    qa=validate_video(video_path,frame_count,dur)
    report["quality_check"]=qa; report["status"]="success"
