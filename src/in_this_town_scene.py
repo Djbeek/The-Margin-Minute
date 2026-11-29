@@ -101,7 +101,7 @@ for idx,frame in enumerate([80,230,390,560,740]):
  bpy.ops.mesh.primitive_torus_add(major_radius=.45,minor_radius=.045,major_segments=32,minor_segments=8,location=(0,-1.65,2.2))
  ring=bpy.context.object; ring.name="Expanding sound ring "+str(idx); ring.data.materials.append(wave)
  ring.rotation_euler=(math.pi/2,0,0)
- for f,sc in [(frame,(.12,.12,.12)),(frame+18,(.52+idx*.035,.52+idx*.035,.52+idx*.035)),(frame+30,(.68+idx*.035,.68+idx*.035,.68+idx*.035)),(frame+48,(.12,.12,.12))]:
+ for f,sc in [(frame,(.12,.12,.12)),(frame+18,(.52+idx*.035,.52+idx*.035,.52+idx*.035)),(frame+30,(.68+idx*.035,.68+idx*.035,.68+idx*.035)),(frame+90,(.12,.12,.12))]:
   ring.scale=sc; ring.keyframe_insert(data_path="scale",frame=timeline_frame(f))
 # Objects that create the escalating sounds
 door=cube("Slamming door",(-3,-1,1.4),(1.55,.18,2.8),red)
@@ -181,9 +181,9 @@ if report_progress not in bpy.app.handlers.frame_change_post:
 if RENDER_MODE=="preview":
  preview_dir=Path(out)/"preview"; preview_dir.mkdir(parents=True,exist_ok=True)
  sample_count=8
- cuts=[frame for frame,_ in scaled_shot_plan(TARGET_END)]
- sample_indices=[round(i*(len(cuts)-1)/(sample_count-1)) for i in range(sample_count)]
- sample_frames=[cuts[i] for i in sample_indices]
+ # Sample story beats mid-action, not only the instant a camera cut begins.
+ sample_source_frames=[1,100,245,325,410,500,830,940]
+ sample_frames=[min(TARGET_END,max(1,timeline_frame(frame))) for frame in sample_source_frames]
  s.render.resolution_percentage=35
  print(f"Starting SAFE PREVIEW: {len(sample_frames)} sampled frames at 180x320 internal resolution; no video render.",flush=True)
  for index,frame in enumerate(sample_frames,1):
