@@ -185,7 +185,7 @@ ScaledBorderAndShadow: yes
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Default,DejaVu Sans,48,&H00FFFFFF,&H0000FFFF,&H00101825,&H9909101D,-1,0,0,0,100,100,0,0,3,3,0,2,80,80,190,1
+Style: Default,DejaVu Sans,44,&H00FFFFFF,&H0000FFFF,&H00101825,&H9909101D,-1,0,0,0,100,100,0,0,3,3,0,2,80,80,450,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
@@ -199,7 +199,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
         # Two short lines, centered inside the mobile-safe caption area.
         lines = [" ".join(safe_words[:2]), " ".join(safe_words[2:])]
         safe = r"\N".join(line for line in lines if line)
-        events.append(f"Dialogue: 0,{ass_time(start)},{ass_time(cursor)},Default,,80,80,230,,{safe}")
+        events.append(f"Dialogue: 0,{ass_time(start)},{ass_time(cursor)},Default,,80,80,450,,{safe}")
     path = OUT / "captions.ass"
     path.write_text(header + "\n".join(events) + "\n", encoding="utf-8")
     return path
