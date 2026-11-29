@@ -29,7 +29,7 @@ def main():
    if dur <= 0: raise PipelineError("Narration synthesis returned empty audio.")
    sf.write(str(OUT/"narration.wav"),audio,sr,subtype="PCM_16")
   finally: t.voices.close()
-  words=data["narration"].split(); chunks=[" ".join(words[i:i+4]) for i in range(0,len(words),4)]
+  words=data["narration"].split(); chunks=words
   header="""[Script Info]
 ScriptType: v4.00+
 PlayResX: 720
@@ -37,14 +37,14 @@ PlayResY: 1280
 WrapStyle: 2
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Default,DejaVu Sans,48,&H00FFFFFF,&H0000D7FF,&H00101825,&HAA08101D,-1,0,0,0,100,100,0,0,1,5,2,2,45,45,245,1
+Style: Default,DejaVu Sans,62,&H00FFFFFF,&H0000D7FF,&H00101825,&HAA08101D,-1,0,0,0,100,100,0,0,1,6,3,2,45,45,255,1
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 """
   cur=0; events=[]
-  for chunk in chunks:
-   end=cur+dur*len(chunk.split())/len(words)
-   events.append(f"Dialogue: 0,{stamp(cur)},{stamp(end)},Default,,45,45,245,,{chunk}")
+  for word in chunks:
+   end=cur+dur/len(words)
+   events.append(f"Dialogue: 0,{stamp(cur)},{stamp(end)},Default,,45,45,255,,{word}")
    cur=end
   (OUT/"captions.ass").write_text(header+"\n".join(events)+"\n")
   render_mode=os.getenv("RENDER_MODE","preview").strip().lower()
