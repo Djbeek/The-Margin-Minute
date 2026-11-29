@@ -1,12 +1,8 @@
 import json
-import os
 import subprocess
-import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
-from google import genai
-from google.genai import types
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "output"
@@ -15,52 +11,12 @@ WIDTH, HEIGHT = 1080, 1920
 VOICE = "en_US-lessac-medium"
 PIPER = Path("/tmp/piper")
 PIPER.mkdir(exist_ok=True)
-MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
 
 
-def choose_topic():
-    topics = json.loads((ROOT / "topics.json").read_text())
-    start = datetime(2026, 11, 28, tzinfo=timezone.utc).date()
-    today = datetime.now(timezone.utc).date()
-    return topics[(today - start).days % len(topics)]
-
-
-def create_script(topic):
-    key = os.getenv("GEMINI_API_KEY")
-    if not key:
-        raise RuntimeError("Add GEMINI_API_KEY under Settings → Secrets and variables → Actions.")
-    client = genai.Client(api_key=key)
-    prompt = f"""
-Write a truthful, engaging 45–55 second YouTube Short for a faceless educational channel called The Margin Minute.
-Topic: {topic['topic']}
-Angle: {topic['angle']}
-Audience: curious general viewers.
-Tone: clear, intelligent, conversational, not sensational.
-No investment advice, buy/sell recommendations, fabricated statistics, or unsupported claims.
-Return JSON only with this exact structure:
-{{
- "title": "under 65 characters",
- "description": "one or two sentences and 3 relevant hashtags",
- "narration": "spoken script, 100 to 135 words",
- "scenes": [
-   {{"heading":"short heading","caption":"one short explanatory sentence"}}
- ],
- "sources": ["relevant source URL"]
-}}
-Exactly five scenes. Captions must be readable on a phone. Include only URLs you are confident are real and relevant; otherwise return an empty sources array.
-"""
-    response = client.models.generate_content(
-        model=MODEL,
-        contents=prompt,
-        config=types.GenerateContentConfig(response_mime_type="application/json", temperature=0.3),
-    )
-    data = json.loads(response.text)
-    if len(data.get("scenes", [])) != 5:
-        raise ValueError("The generated script must contain exactly five scenes.")
-    words = len(data.get("narration", "").split())
-    if not 85 <= words <= 155:
-        raise ValueError(f"Script length outside expected range: {words} words.")
-    return data
+def choose_script():
+    scripts = json.loads((ROOT / "scripts.json").read_text())
+    day = datetime.now(timezone.utc).date().toordinal()
+    return scripts[day % len(scripts)]
 
 
 def font(size, bold=False):
@@ -76,14 +32,13 @@ def make_slide(scene, index):
     d.text((105, 105), "THE MARGIN MINUTE", font=font(32, True), fill=accent)
     d.text((880, 108), f"{index}/5", font=font(30), fill=muted)
     d.rounded_rectangle((90, 310, 990, 900), radius=40, fill=(23, 37, 57), outline=(52, 73, 99), width=3)
-    # Decorative, explicitly illustrative line motif; not a real market chart.
+    # Decorative illustration, not a representation of real market data.
     points = [(180, 760), (330, 680), (470, 720), (620, 550), (770, 590), (890, 430)]
     d.line(points, fill=accent, width=12, joint="curve")
     for x, y in points:
         d.ellipse((x-12, y-12, x+12, y+12), fill=white)
     d.text((100, 1060), scene["heading"][:50], font=font(66, True), fill=white)
-    words = scene["caption"].split()
-    lines, line = [], ""
+    words, lines, line = scene["caption"].split(), [], ""
     for word in words:
         test = (line + " " + word).strip()
         if d.textbbox((0, 0), test, font=font(42))[2] > 850:
@@ -102,19 +57,15 @@ def make_slide(scene, index):
     return image
 
 
-def download_voice():
+def build_video(data):
     model = PIPER / f"{VOICE}.onnx"
     config = PIPER / f"{VOICE}.onnx.json"
     base = "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/lessac/medium/"
     if not model.exists():
-        urllib.request.urlretrieve(base + f"{VOICE}.onnx", model)
+        subprocess.run(["curl", "-L", "--fail", base + f"{VOICE}.onnx", "-o", str(model)], check=True)
     if not config.exists():
-        urllib.request.urlretrieve(base + f"{VOICE}.onnx.json", config)
-    return model, config
+        subprocess.run(["curl", "-L", "--fail", base + f"{VOICE}.onnx.json", "-o", str(config)], check=True)
 
-
-def build_video(data):
-    model, config = download_voice()
     narration = OUT / "narration.wav"
     subprocess.run(["piper", "--model", str(model), "--config", str(config), "--output_file", str(narration)],
                    input=data["narration"].encode(), check=True)
@@ -128,8 +79,7 @@ def build_video(data):
     for i, scene in enumerate(data["scenes"], 1):
         path = slides / f"slide_{i}.png"
         make_slide(scene, i).save(path)
-        concat.append(f"file '{path.as_posix()}'")
-        concat.append(f"duration {duration / 5:.3f}")
+        concat += [f"file '{path.as_posix()}'", f"duration {duration / 5:.3f}"]
     concat.append(f"file '{(slides / 'slide_5.png').as_posix()}'")
     listing = OUT / "slides.txt"
     listing.write_text("\n".join(concat) + "\n")
@@ -143,14 +93,14 @@ def build_video(data):
 
 
 def main():
-    topic = choose_topic()
-    print("Topic:", topic["topic"])
-    data = create_script(topic)
-    (OUT / "script.json").write_text(json.dumps(data, indent=2))
+    data = choose_script()
+    if len(data.get("scenes", [])) != 5:
+        raise ValueError("Each script must contain exactly five scenes.")
+    OUT.joinpath("script.json").write_text(json.dumps(data, indent=2))
     video = build_video(data)
-    metadata = {"topic": topic, "title": data["title"], "description": data["description"],
+    metadata = {"title": data["title"], "description": data["description"],
                 "sources": data.get("sources", []), "video_file": video.name}
-    (OUT / "metadata.json").write_text(json.dumps(metadata, indent=2))
+    OUT.joinpath("metadata.json").write_text(json.dumps(metadata, indent=2))
     print("Preview ready:", video)
 
 
