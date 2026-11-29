@@ -198,7 +198,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
         safe_words = chunk.replace("{", "(").replace("}", ")").split()
         # Two short lines, centered inside the mobile-safe caption area.
         lines = [" ".join(safe_words[:2]), " ".join(safe_words[2:])]
-        safe = r"\\N".join(line for line in lines if line)
+        safe = r"\N".join(line for line in lines if line)
         events.append(f"Dialogue: 0,{ass_time(start)},{ass_time(cursor)},Default,,80,80,230,,{safe}")
     path = OUT / "captions.ass"
     path.write_text(header + "\n".join(events) + "\n", encoding="utf-8")
