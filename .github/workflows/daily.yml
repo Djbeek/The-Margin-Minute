@@ -3,6 +3,13 @@ on:
   push:
     branches:
       - in-this-town
+    paths:
+      - "src/**"
+      - "scripts/**"
+      - "scripts.json"
+      - "season_one_scripts.json"
+      - "requirements.txt"
+      - ".github/workflows/daily.yml"
   workflow_dispatch:
     inputs:
       render_mode:
