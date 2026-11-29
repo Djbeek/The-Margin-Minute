@@ -1,6 +1,24 @@
 name: In This Town - Animated Short
 on:
   workflow_dispatch:
+    inputs:
+      episode:
+        description: Episode to produce
+        required: true
+        type: choice
+        default: pilot
+        options:
+          - pilot
+          - season-1-episode-1
+          - season-1-episode-2
+          - season-1-episode-3
+          - season-1-episode-4
+          - season-1-episode-5
+          - season-1-episode-6
+          - season-1-episode-7
+          - season-1-episode-8
+          - season-1-episode-9
+          - season-1-episode-10
 permissions:
   contents: read
 concurrency:
@@ -30,13 +48,15 @@ jobs:
           pip install -r requirements.txt
       - name: Validate source and episode content
         run: |
-          python -m py_compile src/main.py src/in_this_town_scene.py src/diagnostics.py src/timeline.py src/shot_plan.py scripts/validate_content.py scripts/test_diagnostics.py scripts/test_timeline.py scripts/test_shot_plan.py
+          python -m py_compile src/main.py src/in_this_town_scene.py src/diagnostics.py src/episode_loader.py src/timeline.py src/shot_plan.py scripts/validate_content.py scripts/test_diagnostics.py scripts/test_episode_loader.py scripts/test_timeline.py scripts/test_shot_plan.py
           python -m json.tool scripts.json > /dev/null
           python -m json.tool episode_bank.json > /dev/null
           python -m json.tool season_one_scripts.json > /dev/null
           python scripts/validate_content.py
           python -m unittest discover -s scripts -p 'test_*.py' -v
       - name: Render animated Short
+        env:
+          EPISODE_ID: ${{ inputs.episode }}
         run: python -m src.main
       - name: Remove successful render intermediates
         if: success()
@@ -46,7 +66,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: in-this-town-pilot
+          name: in-this-town-${{ inputs.episode }}
           path: output/
           if-no-files-found: warn
           retention-days: 7
