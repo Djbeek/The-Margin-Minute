@@ -19,8 +19,8 @@ def check_episode(episode, label):
     narration = episode.get("narration", "").strip()
     if not title or not narration:
         raise SystemExit(f"FAIL {label}: title or narration is empty")
-    if not narration.lower().startswith(title.rstrip(".").lower()):
-        raise SystemExit(f"FAIL {label}: narration must open with its episode title/rule")
+    if not narration.lower().startswith("in this town,"):
+        raise SystemExit(f"FAIL {label}: narration must open with the town rule")
     words = re.findall(r"\b[\w’'-]+\b", narration)
     if not MIN_WORDS <= len(words) <= MAX_WORDS:
         raise SystemExit(
