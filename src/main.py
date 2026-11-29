@@ -183,7 +183,7 @@ def build_video(data):
         segment = OUT / f"segment_{i}.mp4"
         frames = max(1, round(per_scene * FPS))
         # Gentle Ken Burns push-in gives each illustrated scene movement.
-        vf = f"zoompan=z='min(zoom+0.00055,1.08)':d={frames}:s={W}x{H}:fps={FPS},format=yuv420p"
+        vf = f"zoompan=z='min(zoom+0.00055,1.08)':d=1:s={W}x{H}:fps={FPS},format=yuv420p"
         run(["ffmpeg", "-y", "-loop", "1", "-i", str(image_path), "-t", f"{per_scene:.3f}",
              "-vf", vf, "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "22",
              str(segment)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -194,7 +194,7 @@ def build_video(data):
     run(["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(concat_file),
          "-c", "copy", str(silent)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     video = OUT / "the-margin-minute.mp4"
-    subtitle_filter = "subtitles=captions.srt:force_style='FontName=DejaVu Sans,FontSize=18,Bold=1,PrimaryColour=&H00FFFFFF,OutlineColour=&H00101825,BorderStyle=3,Outline=2,Shadow=0,Alignment=2,MarginV=250'"
+    subtitle_filter = "subtitles=output/captions.srt:force_style='FontName=DejaVu Sans,FontSize=18,Bold=1,PrimaryColour=&H00FFFFFF,OutlineColour=&H00101825,BorderStyle=3,Outline=2,Shadow=0,Alignment=2,MarginV=250'"
     run(["ffmpeg", "-y", "-i", str(silent), "-i", str(narration), "-vf", subtitle_filter,
          "-map", "0:v:0", "-map", "1:a:0", "-c:v", "libx264", "-preset", "veryfast",
          "-crf", "22", "-c:a", "aac", "-b:a", "160k", "-shortest",
