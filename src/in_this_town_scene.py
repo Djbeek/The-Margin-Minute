@@ -3,6 +3,7 @@ from mathutils import Vector
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from src.timeline import scale_frame
+from src.shot_plan import CAMERA_PRESETS, scaled_shot_plan
 
 args=sys.argv[sys.argv.index("--")+1:]; out=args[0]; narration_seconds=float(args[1]) if len(args)>1 else 40.0
 BASELINE_END=960
@@ -91,10 +92,20 @@ for i in range(5):
  o=cube("Party confetti",( -3+i*1.5,-2,4+i%2),(.2,.2,.2),wave)
  for f,z in [(1,4+i%2),(790,4+i%2),(850,6+i%2),(960,4+i%2)]: o.location.z=z; o.keyframe_insert(data_path="location",frame=timeline_frame(f))
 light((0,-7,10),1900,(.65,.8,1),9); light((-7,-1,5),900,(1,.2,.12),7)
-bpy.ops.object.camera_add(location=(0,-15,6.1)); cam=bpy.context.object
-cam.rotation_euler=(Vector((0,.8,2.25))-cam.location).to_track_quat("-Z","Y").to_euler(); cam.data.lens=48; s.camera=cam
-for f,lens in [(1,46),(180,52),(360,46),(560,55),(760,48),(960,52)]:
- cam.data.lens=lens; cam.data.keyframe_insert(data_path="lens",frame=timeline_frame(f))
+# Fixed cameras plus timeline-marker cuts create readable shot changes every 2–4 seconds.
+# The shot plan is scaled with narration so the final party payoff stays in the ending.
+cameras={}
+for camera_name,(location,target,lens) in CAMERA_PRESETS.items():
+ bpy.ops.object.camera_add(location=location)
+ cam=bpy.context.object
+ cam.name="Shot Camera - "+camera_name
+ cam.rotation_euler=(Vector(target)-cam.location).to_track_quat("-Z","Y").to_euler()
+ cam.data.lens=lens
+ cameras[camera_name]=cam
+s.camera=cameras["establishing"]
+for shot_frame,camera_name in scaled_shot_plan(TARGET_END):
+ marker=s.timeline_markers.new("SHOT - "+camera_name,frame=shot_frame)
+ marker.camera=cameras[camera_name]
 s.view_settings.view_transform="Standard"; s.view_settings.look="Medium High Contrast"
 # Blender 5 uses layered Actions without the legacy action.fcurves API.
 # Keyframes default to Bezier interpolation, so no explicit curve pass is needed.
