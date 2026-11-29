@@ -62,7 +62,7 @@ jobs:
         if: success()
         run: |
           rm -f output/frame_*.png output/narration.wav output/captions.ass
-      - name: Upload pilot
+      - name: Upload selected episode
         if: always()
         uses: actions/upload-artifact@v6
         with:
