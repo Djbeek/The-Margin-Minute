@@ -75,7 +75,7 @@ jobs:
       - name: Render selected mode
         env:
           EPISODE_ID: ${{ inputs.episode || 'pilot' }}
-          RENDER_MODE: ${{ inputs.render_mode || 'preview' }}
+          RENDER_MODE: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[full-render]') && 'full' || inputs.render_mode || 'preview' }}
         run: python -m src.main
       - name: Remove successful render intermediates
         if: success()
@@ -85,7 +85,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: in-this-town-${{ inputs.episode || 'pilot' }}-${{ inputs.render_mode || 'preview' }}
+          name: in-this-town-${{ inputs.episode || 'pilot' }}-${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[full-render]') && 'full' || inputs.render_mode || 'preview' }}
           path: output/
           if-no-files-found: warn
           retention-days: 7
