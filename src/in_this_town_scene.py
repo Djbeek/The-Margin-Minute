@@ -174,7 +174,7 @@ def report_progress(scene):
   print(f"RENDER_PROGRESS [{bar}] {pct:5.1f}% frame={f}/{scene.frame_end}", flush=True)
 s.render.use_persistent_data=True
 s.render.filepath=out+"/frame_"
-s.render.resolution_percentage=50
+s.render.resolution_percentage=35 if RENDER_MODE=="preview" else 100
 s.render.use_overwrite=True
 if report_progress not in bpy.app.handlers.frame_change_post:
  bpy.app.handlers.frame_change_post.append(report_progress)
@@ -184,7 +184,7 @@ if RENDER_MODE=="preview":
  cuts=[frame for frame,_ in scaled_shot_plan(TARGET_END)]
  sample_indices=[round(i*(len(cuts)-1)/(sample_count-1)) for i in range(sample_count)]
  sample_frames=[cuts[i] for i in sample_indices]
- s.render.resolution_percentage=25
+ s.render.resolution_percentage=35
  print(f"Starting SAFE PREVIEW: {len(sample_frames)} sampled frames at 180x320 internal resolution; no video render.",flush=True)
  for index,frame in enumerate(sample_frames,1):
   s.frame_set(frame); s.render.filepath=str(preview_dir/f"preview_{index:02d}.png")
