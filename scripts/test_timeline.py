@@ -1,0 +1,38 @@
+"""Tests for narration-scaled scene timing; no Blender or rendering required."""
+import unittest
+
+from src.timeline import scale_frame
+
+
+class ScaleFrameTests(unittest.TestCase):
+    def test_preserves_first_and_last_frames(self):
+        self.assertEqual(scale_frame(1, 960, 720), 1)
+        self.assertEqual(scale_frame(960, 960, 720), 720)
+
+    def test_scales_midpoint_proportionally(self):
+        mapped = scale_frame(481, 960, 720)
+        self.assertIn(mapped, (360, 361))
+
+    def test_preserves_monotonic_keyframe_order(self):
+        source = [1, 80, 230, 390, 560, 740, 960]
+        mapped = [scale_frame(frame, 960, 840) for frame in source]
+        self.assertEqual(mapped, sorted(mapped))
+        self.assertEqual(len(mapped), len(set(mapped)))
+
+    def test_supports_shorter_and_longer_narrations(self):
+        self.assertLess(scale_frame(810, 960, 720), 810)
+        self.assertGreater(scale_frame(810, 960, 1080), 810)
+
+    def test_rejects_invalid_timeline_endpoints(self):
+        with self.assertRaises(ValueError):
+            scale_frame(1, 1, 100)
+        with self.assertRaises(ValueError):
+            scale_frame(1, 100, 1)
+
+    def test_rejects_frame_outside_source_timeline(self):
+        with self.assertRaises(ValueError):
+            scale_frame(961, 960, 720)
+
+
+if __name__ == "__main__":
+    unittest.main()
