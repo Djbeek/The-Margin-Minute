@@ -14,7 +14,24 @@ def timeline_frame(frame):
 bpy.ops.object.select_all(action="SELECT"); bpy.ops.object.delete(use_global=False)
 s=bpy.context.scene
 available_engines={item.identifier for item in bpy.types.RenderSettings.bl_rna.properties["engine"].enum_items}
-s.render.engine="BLENDER_EEVEE_NEXT" if "BLENDER_EEVEE_NEXT" in available_engines else "BLENDER_EEVEE"
+# Workbench is dramatically faster for this deliberately stylized block-character short.
+# It preserves material colors, outlines, cavity and shadows without expensive path lighting.
+if "BLENDER_WORKBENCH" in available_engines:
+ s.render.engine="BLENDER_WORKBENCH"
+ shade=s.display.shading
+ shade.light="STUDIO"
+ shade.color_type="MATERIAL"
+ shade.show_shadows=True
+ shade.show_cavity=True
+ shade.cavity_type="BOTH"
+ shade.curvature_ridge_factor=1.15
+ shade.curvature_valley_factor=1.0
+ shade.show_specular_highlight=True
+ shade.show_object_outline=True
+ shade.object_outline_color=(.012,.018,.03)
+ shade.background_type="WORLD"
+else:
+ s.render.engine="BLENDER_EEVEE_NEXT" if "BLENDER_EEVEE_NEXT" in available_engines else "BLENDER_EEVEE"
 RENDER_MODE=os.getenv("RENDER_MODE","preview").strip().lower()
 s.render.resolution_x=720; s.render.resolution_y=1280; s.render.resolution_percentage=25 if RENDER_MODE=="preview" else 50
 s.render.threads_mode="FIXED"; s.render.threads=2
