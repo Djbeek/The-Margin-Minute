@@ -133,8 +133,8 @@ def make_slide(scene, idx, title):
     for line in caption[:3]:
         d.text((100, y), line, font=font(39), fill=MUTED)
         y += 60
-    rounded(d, (78, 1650, 1002, 1760), (21, 36, 57), (49, 73, 101), 28, 2)
-    d.text((112, 1686), "ECONOMICS  •  FINANCE  •  EXPLAINED", font=font(25, True), fill=ACCENT)
+    rounded(d, (78, 1490, 1002, 1600), (21, 36, 57), (49, 73, 101), 28, 2)
+    d.text((112, 1526), "ECONOMICS  •  FINANCE  •  EXPLAINED", font=font(25, True), fill=ACCENT)
     return im
 
 
