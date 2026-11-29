@@ -1,10 +1,10 @@
-name: The Margin Minute - Block World Animation
+name: In This Town - Animated Short
 on:
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: margin-minute-block-world
+  group: in-this-town-render
   cancel-in-progress: false
 jobs:
   render:
@@ -24,21 +24,21 @@ jobs:
         with:
           path: /tmp/kokoro-models
           key: kokoro-v1.0-onnx-models
-      - name: Install Python dependencies
+      - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
       - name: Validate
         run: |
-          python -m py_compile src/main.py src/roblox_scene.py
+          python -m py_compile src/main.py src/in_this_town_scene.py
           python -m json.tool scripts.json > /dev/null
       - name: Render animated Short
         run: python -m src.main
-      - name: Upload rendered Short
+      - name: Upload pilot
         if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: margin-minute-block-world-pilot
+          name: in-this-town-pilot
           path: output/
           if-no-files-found: warn
           retention-days: 7
