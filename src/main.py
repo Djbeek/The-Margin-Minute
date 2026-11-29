@@ -47,18 +47,27 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
    events.append(f"Dialogue: 0,{stamp(cur)},{stamp(end)},Default,,45,45,245,,{chunk}")
    cur=end
   (OUT/"captions.ass").write_text(header+"\n".join(events)+"\n")
-  blender_env=os.environ.copy()
+  render_mode=os.getenv("RENDER_MODE","preview").strip().lower()
+  if render_mode not in ("preview","full"): raise PipelineError("RENDER_MODE must be preview or full.")
+  blender_env=os.environ.copy(); blender_env["RENDER_MODE"]=render_mode
   blender_cmd=["blender","-b","-t","2","--python-exit-code","1","--python",str(ROOT/"src/in_this_town_scene.py"),"--",str(OUT),str(dur)]
-  run_logged(blender_cmd,OUT/"blender.log","Blender render",blender_env,timeout_seconds=3300)
-  first_frame,frame_count=validate_frames(OUT,expected_duration=dur,fps=24)
-  video_path=OUT/output_filename(data["title"])
-  ffmpeg_cmd=["ffmpeg","-y","-framerate","24","-start_number",str(first_frame),"-i",str(OUT/"frame_%04d.png"),"-i",str(OUT/"narration.wav"),"-vf",f"scale=720:1280:flags=lanczos,subtitles={OUT/'captions.ass'}","-map","0:v:0","-map","1:a:0","-c:v","libx264","-preset","veryfast","-crf","18","-c:a","aac","-b:a","160k","-shortest","-movflags","+faststart",str(video_path)]
-  run_logged(ffmpeg_cmd,OUT/"ffmpeg.log","FFmpeg assembly",os.environ.copy(),timeout_seconds=900)
-  qa=validate_video(video_path,frame_count,dur)
-  report["quality_check"]=qa
-  report["status"]="success"
-  (OUT/"metadata.json").write_text(json.dumps({"title":data["title"],"episode_id":episode_id,"video_file":video_path.name,"duration_seconds":qa["duration_seconds"],"format":"720x1280 vertical 24fps","visual_style":"Original Blender-rendered block-character animation","sources":data.get("sources",[]),"quality_check":qa},indent=2))
-  print("RENDER AND QA SUCCESS:",json.dumps(qa))
+  run_logged(blender_cmd,OUT/"blender.log","Blender "+render_mode,blender_env,timeout_seconds=3300 if render_mode=="full" else 600)
+  if render_mode=="preview":
+   previews=sorted((OUT/"preview").glob("preview_*.png"))
+   if len(previews)<8: raise PipelineError(f"Preview incomplete: {len(previews)} of 8 sample frames found.")
+   report["status"]="preview_success"; report["preview_frames"]=[p.name for p in previews]
+   (OUT/"metadata.json").write_text(json.dumps({"title":data["title"],"episode_id":episode_id,"mode":"preview","preview_frames":len(previews),"note":"Sampled low-resolution frames only; no full video render was run."},indent=2))
+   print("PREVIEW SUCCESS: 8 sampled frames rendered. Review the preview artifact before selecting Full render.",flush=True)
+  else:
+   first_frame,frame_count=validate_frames(OUT,expected_duration=dur,fps=24)
+   video_path=OUT/output_filename(data["title"])
+   ffmpeg_cmd=["ffmpeg","-y","-framerate","24","-start_number",str(first_frame),"-i",str(OUT/"frame_%04d.png"),"-i",str(OUT/"narration.wav"),"-vf",f"scale=720:1280:flags=lanczos,subtitles={OUT/'captions.ass'}","-map","0:v:0","-map","1:a:0","-c:v","libx264","-preset","veryfast","-crf","18","-c:a","aac","-b:a","160k","-shortest","-movflags","+faststart",str(video_path)]
+   run_logged(ffmpeg_cmd,OUT/"ffmpeg.log","FFmpeg assembly",os.environ.copy(),timeout_seconds=900)
+   qa=validate_video(video_path,frame_count,dur)
+   report["quality_check"]=qa; report["status"]="success"
+   (OUT/"metadata.json").write_text(json.dumps({"title":data["title"],"episode_id":episode_id,"video_file":video_path.name,"duration_seconds":qa["duration_seconds"],"format":"720x1280 vertical 24fps","visual_style":"Original Blender-rendered block-character animation","sources":data.get("sources",[]),"quality_check":qa},indent=2))
+   print("RENDER AND QA SUCCESS:",json.dumps(qa),flush=True)
+
  except Exception as exc:
   report["status"]="failed"
   report["error"]=str(exc)
