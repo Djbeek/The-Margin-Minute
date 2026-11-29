@@ -15,7 +15,7 @@ def load_episode(root, episode_id="pilot"):
             raise ValueError("scripts.json must contain at least one pilot episode.")
         episode = dict(records[0])
     else:
-        match = re.fullmatch(r"season-1-episode-(\\d+)", str(episode_id))
+        match = re.fullmatch(r"season-1-episode-(\d+)", str(episode_id))
         if not match:
             raise ValueError(f"Unknown episode ID: {episode_id!r}")
         number = int(match.group(1))
