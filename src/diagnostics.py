@@ -5,6 +5,7 @@ import shutil
 import subprocess
 import selectors
 import time
+from fractions import Fraction
 from pathlib import Path
 
 
@@ -98,9 +99,12 @@ def validate_frames(output):
     return numbers[0], len(frames)
 
 
-def validate_video(video, expected_frames):
+def validate_video(video, expected_frames, expected_duration):
+    """Validate the encoded file against the narration duration and Shorts format."""
+    if expected_duration <= 0:
+        raise PipelineError(f"Invalid expected narration duration: {expected_duration}")
     probe = subprocess.run(
-        ["ffprobe", "-v", "error", "-show_entries", "stream=codec_type,width,height,avg_frame_rate",
+        ["ffprobe", "-v", "error", "-show_entries", "stream=codec_type,width,height,avg_frame_rate,duration",
          "-show_entries", "format=duration,size", "-of", "json", str(video)],
         capture_output=True, text=True
     )
@@ -118,6 +122,27 @@ def validate_video(video, expected_frames):
     size = int(info.get("format", {}).get("size", 0))
     if duration <= 1 or size < 100_000:
         raise PipelineError(f"Output MP4 appears incomplete (duration={duration:.2f}s, size={size} bytes).")
-    return {"duration_seconds": round(duration, 2), "size_bytes": size,
-            "resolution": "720x1280", "frame_rate": v.get("avg_frame_rate"),
+    try:
+        frame_rate = Fraction(v.get("avg_frame_rate", "0"))
+    except (ValueError, ZeroDivisionError):
+        frame_rate = Fraction(0, 1)
+    if frame_rate != Fraction(24, 1):
+        raise PipelineError(f"Unexpected frame rate: {v.get('avg_frame_rate')} (expected 24/1).")
+    video_duration = float(v.get("duration") or duration)
+    audio_duration = float(a.get("duration") or duration)
+    tolerance = 0.5
+    if abs(duration - expected_duration) > tolerance:
+        raise PipelineError(
+            f"Output duration {duration:.2f}s differs from narration {expected_duration:.2f}s "
+            f"by more than {tolerance:.2f}s; the video may have been truncated."
+        )
+    if video_duration + tolerance < expected_duration or audio_duration + tolerance < expected_duration:
+        raise PipelineError(
+            f"Stream too short for narration (video={video_duration:.2f}s, "
+            f"audio={audio_duration:.2f}s, expected={expected_duration:.2f}s)."
+        )
+    return {"duration_seconds": round(duration, 2), "expected_duration_seconds": round(expected_duration, 2),
+            "duration_delta_seconds": round(duration - expected_duration, 3),
+            "video_stream_seconds": round(video_duration, 3), "audio_stream_seconds": round(audio_duration, 3),
+            "size_bytes": size, "resolution": "720x1280", "frame_rate": v.get("avg_frame_rate"),
             "audio": True, "video": True, "source_frames": expected_frames}
