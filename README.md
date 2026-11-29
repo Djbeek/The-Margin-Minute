@@ -1,13 +1,16 @@
-# The Margin Minute
-Zero-paid-API production workflow for original educational Shorts.
+# In This Town
+An original short-form animated storytelling channel built around one absurd rule per video.
 
-## Current pilot: block-world animated storytelling
-This experiment uses original procedural block-character 3D animation rendered with Blender, Kokoro ONNX narration, and FFmpeg captions/encoding. It is Roblox-inspired in visual language but uses no Roblox game assets, avatars, logos, or third-party podcast clips.
+## First pilot
+**In This Town, Every Sound Gets Twice as Loud.**
+
+The videos use original block-character 3D animation rendered in Blender, Kokoro ONNX narration, and FFmpeg captions/encoding. The style is Roblox-inspired, but no Roblox game assets, avatars, or third-party footage are used.
 
 ## Render
 1. Open GitHub Actions.
-2. Choose **The Margin Minute - Block World Animation**.
-3. Select branch **roblox-story-pilot**, then **Run workflow**.
-4. Download **margin-minute-block-world-pilot** and review the MP4 before publishing.
+2. Choose **In This Town - Animated Short**.
+3. Select branch **in-this-town**, then **Run workflow**.
+4. Download artifact **in-this-town-pilot**.
+5. Review the MP4 before publishing.
 
-No paid generation API or key is used. GitHub Actions usage is subject to free-tier limits. A view guarantee is impossible; judge pilots using actual retention and audience response.
+No paid generation API or key is required. GitHub Actions usage is subject to free-tier limits. No view count can be guaranteed.
