@@ -30,7 +30,7 @@ jobs:
           pip install -r requirements.txt
       - name: Validate
         run: |
-          python -m py_compile src/main.py src/in_this_town_scene.py
+          python -m py_compile src/main.py src/in_this_town_scene.py src/diagnostics.py
           python -m json.tool scripts.json > /dev/null
       - name: Render animated Short
         run: python -m src.main
