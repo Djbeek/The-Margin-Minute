@@ -2,6 +2,14 @@ name: In This Town - Animated Short
 on:
   workflow_dispatch:
     inputs:
+      render_mode:
+        description: Choose a safe sampled preview first, then full video only after review
+        required: true
+        type: choice
+        default: preview
+        options:
+          - preview
+          - full
       episode:
         description: Episode to produce
         required: true
@@ -54,9 +62,10 @@ jobs:
           python -m json.tool season_one_scripts.json > /dev/null
           python scripts/validate_content.py
           python -m unittest discover -s scripts -p 'test_*.py' -v
-      - name: Render animated Short
+      - name: Render selected mode
         env:
           EPISODE_ID: ${{ inputs.episode }}
+          RENDER_MODE: ${{ inputs.render_mode }}
         run: python -m src.main
       - name: Remove successful render intermediates
         if: success()
@@ -66,7 +75,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: in-this-town-${{ inputs.episode }}
+          name: in-this-town-${{ inputs.episode }}-${{ inputs.render_mode }}
           path: output/
           if-no-files-found: warn
           retention-days: 7
