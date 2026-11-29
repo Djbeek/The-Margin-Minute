@@ -1,6 +1,15 @@
 import bpy, math, sys
 from mathutils import Vector
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from src.timeline import scale_frame
+
 args=sys.argv[sys.argv.index("--")+1:]; out=args[0]; narration_seconds=float(args[1]) if len(args)>1 else 40.0
+BASELINE_END=960
+TARGET_END=max(2, math.ceil((narration_seconds+0.25)*24))
+def timeline_frame(frame):
+ return scale_frame(frame, BASELINE_END, TARGET_END)
+
 bpy.ops.object.select_all(action="SELECT"); bpy.ops.object.delete(use_global=False)
 s=bpy.context.scene
 available_engines={item.identifier for item in bpy.types.RenderSettings.bl_rna.properties["engine"].enum_items}
