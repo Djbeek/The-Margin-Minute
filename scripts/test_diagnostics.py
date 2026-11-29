@@ -1,10 +1,12 @@
 """Unit tests for final-video validation; no Blender or rendering required."""
 import json
+import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 from types import SimpleNamespace
 
-from src.diagnostics import PipelineError, validate_video
+from src.diagnostics import PipelineError, validate_frames, validate_video
 
 
 def probe_result(format_duration=40.0, video_duration=40.0, audio_duration=40.0, frame_rate="24/1"):
@@ -45,6 +47,43 @@ class ValidateVideoTests(unittest.TestCase):
         run.return_value = probe_result(format_duration=42.0, video_duration=39.0, audio_duration=42.0)
         with self.assertRaisesRegex(PipelineError, "Stream too short"):
             validate_video("pilot.mp4", expected_frames=960, expected_duration=42.0)
+
+
+
+class ValidateFramesTests(unittest.TestCase):
+    def make_frames(self, folder, numbers):
+        for number in numbers:
+            (Path(folder) / f"frame_{number:04d}.png").touch()
+
+    def test_accepts_complete_sequence_covering_narration(self):
+        with tempfile.TemporaryDirectory() as folder:
+            self.make_frames(folder, [1, 2, 3])
+            self.assertEqual(validate_frames(folder, expected_duration=0.125), (1, 3))
+
+    def test_rejects_sequence_with_gap(self):
+        with tempfile.TemporaryDirectory() as folder:
+            self.make_frames(folder, [1, 3])
+            with self.assertRaisesRegex(PipelineError, "gaps"):
+                validate_frames(folder, expected_duration=0.05)
+
+    def test_rejects_sequence_missing_first_frame(self):
+        with tempfile.TemporaryDirectory() as folder:
+            self.make_frames(folder, [2, 3])
+            with self.assertRaisesRegex(PipelineError, "start at frame 1"):
+                validate_frames(folder, expected_duration=0.05)
+
+    def test_rejects_sequence_shorter_than_narration(self):
+        with tempfile.TemporaryDirectory() as folder:
+            self.make_frames(folder, [1, 2])
+            with self.assertRaisesRegex(PipelineError, "too short for narration"):
+                validate_frames(folder, expected_duration=0.125)
+
+    def test_rejects_duplicate_numeric_frame_names(self):
+        with tempfile.TemporaryDirectory() as folder:
+            (Path(folder) / "frame_1.png").touch()
+            (Path(folder) / "frame_0001.png").touch()
+            with self.assertRaisesRegex(PipelineError, "duplicate frame numbers"):
+                validate_frames(folder, expected_duration=0.01)
 
 
 if __name__ == "__main__":
