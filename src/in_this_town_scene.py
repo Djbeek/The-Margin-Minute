@@ -84,8 +84,6 @@ cam.rotation_euler=(Vector((0,.8,2.25))-cam.location).to_track_quat("-Z","Y").to
 for f,lens in [(1,46),(180,52),(360,46),(560,55),(760,48),(960,52)]:
  cam.data.lens=lens; cam.data.keyframe_insert(data_path="lens",frame=f)
 s.view_settings.view_transform="Standard"; s.view_settings.look="Medium High Contrast"
-for ob in s.objects:
- if ob.animation_data and ob.animation_data.action:
-  for fc in ob.animation_data.action.fcurves:
-   for kp in fc.keyframe_points: kp.interpolation="BEZIER"
+# Blender 5 uses layered Actions without the legacy action.fcurves API.
+# Keyframes default to Bezier interpolation, so no explicit curve pass is needed.
 s.frame_set(1); bpy.ops.render.render(animation=True)
