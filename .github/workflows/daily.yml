@@ -1,5 +1,8 @@
 name: In This Town - Animated Short
 on:
+  push:
+    branches:
+      - in-this-town
   workflow_dispatch:
     inputs:
       render_mode:
@@ -64,8 +67,8 @@ jobs:
           python -m unittest discover -s scripts -p 'test_*.py' -v
       - name: Render selected mode
         env:
-          EPISODE_ID: ${{ inputs.episode }}
-          RENDER_MODE: ${{ inputs.render_mode }}
+          EPISODE_ID: ${{ inputs.episode || 'pilot' }}
+          RENDER_MODE: ${{ inputs.render_mode || 'preview' }}
         run: python -m src.main
       - name: Remove successful render intermediates
         if: success()
@@ -75,7 +78,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: in-this-town-${{ inputs.episode }}-${{ inputs.render_mode }}
+          name: in-this-town-${{ inputs.episode || 'pilot' }}-${{ inputs.render_mode || 'preview' }}
           path: output/
           if-no-files-found: warn
           retention-days: 7
