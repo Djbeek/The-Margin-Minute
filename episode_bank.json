@@ -1,0 +1,106 @@
+{
+  "channel": "In This Town",
+  "format": "One simple absurd rule, escalating everyday consequences, and a final narrator exception or punchline. Avoid lore-heavy plots.",
+  "episodes": [
+    {
+      "title": "Every Lie Becomes Visible",
+      "rule": "A red speech bubble appears above anyone who lies.",
+      "beats": [
+        "Tiny harmless lies expose people instantly.",
+        "The mayor's speech becomes a wall of red bubbles.",
+        "Everyone starts saying exactly what they think."
+      ],
+      "button": "The narrator claims they have never lied as a giant red bubble fills the screen."
+    },
+    {
+      "title": "Everyone Moves at 2x Speed",
+      "rule": "People move twice as fast while the world stays normal.",
+      "beats": [
+        "Walking to school becomes a sprint.",
+        "Lunch takes three seconds.",
+        "People hold onto chairs to avoid running in place."
+      ],
+      "button": "The narrator trips over a stationary shoelace."
+    },
+    {
+      "title": "Gravity Turns Off Every Tuesday",
+      "rule": "At noon every Tuesday, gravity disappears for one minute.",
+      "beats": [
+        "Shopping carts float out of stores.",
+        "People tie themselves to lampposts.",
+        "The town schedules important meetings for Monday."
+      ],
+      "button": "The narrator forgets it is Tuesday while holding a balloon."
+    },
+    {
+      "title": "Every Door Leads to the Same Room",
+      "rule": "Every door opens into the town's only public bathroom.",
+      "beats": [
+        "The school installs curtains.",
+        "The bank removes its entrance.",
+        "People start using windows."
+      ],
+      "button": "The narrator opens a cupboard and finds the same room."
+    },
+    {
+      "title": "Everyone Gets a 10-Second Warning",
+      "rule": "A loud voice announces everything ten seconds before it happens.",
+      "beats": [
+        "People get warned before sneezing.",
+        "Everyone gets warned before stepping on a Lego.",
+        "Surprises become impossible."
+      ],
+      "button": "The narrator hears a warning that they are about to ignore the warning."
+    },
+    {
+      "title": "Your Shadow Has Its Own Schedule",
+      "rule": "Shadows move independently and make their own plans.",
+      "beats": [
+        "Shadows arrive late to work.",
+        "Shadows start playing together.",
+        "One shadow refuses to copy its owner."
+      ],
+      "button": "The narrator calls their shadow loyal as it walks away."
+    },
+    {
+      "title": "Every Purchase Costs One Secret",
+      "rule": "You pay for everything by revealing a secret.",
+      "beats": [
+        "People trade childhood stories for groceries.",
+        "Cashiers know everyone's business.",
+        "The richest person is the biggest gossip."
+      ],
+      "button": "The narrator reveals a secret to a vending machine."
+    },
+    {
+      "title": "Nobody Can Stop Dancing",
+      "rule": "Whenever music plays, everyone nearby dances until it stops.",
+      "beats": [
+        "A ringtone causes a traffic jam.",
+        "The school bans music classes.",
+        "A tiny jingle sends the supermarket dancing."
+      ],
+      "button": "The narrator finds a loophole until the outro music starts."
+    },
+    {
+      "title": "Every Copy Is Slightly Worse",
+      "rule": "Each copy loses one detail from the original.",
+      "beats": [
+        "Photocopies lose letters.",
+        "A copied sandwich loses its filling.",
+        "Copied keys stop working."
+      ],
+      "button": "The narrator reveals they are a copy of the original."
+    },
+    {
+      "title": "Everyone Must Finish Every Sentence",
+      "rule": "If you stop speaking mid-sentence, your voice keeps talking without you.",
+      "beats": [
+        "People avoid conversations.",
+        "Teachers assign one-word answers.",
+        "A goodbye becomes impossible to end."
+      ],
+      "button": "The narrator says that's all, while their voice continues rambling."
+    }
+  ]
+}
