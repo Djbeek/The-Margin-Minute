@@ -1,5 +1,6 @@
 """Deterministic preflight, diagnostics, and output validation for the Shorts renderer."""
 import json
+import math
 import os
 import shutil
 import subprocess
@@ -82,8 +83,9 @@ def run_logged(command, log_path, label, env=None, timeout_seconds=3600):
     print(f"{label} completed in {(time.monotonic() - started) / 60:.1f} minutes.", flush=True)
     return process
 
-def validate_frames(output):
-    frames = sorted(output.glob("frame_*.png"))
+def validate_frames(output, expected_duration=None, fps=24):
+    """Require a complete frame sequence beginning at frame 1 and covering narration."""
+    frames = list(output.glob("frame_*.png"))
     if not frames:
         raise PipelineError("Blender completed but produced zero frame_*.png files.")
     numbers = []
@@ -92,10 +94,24 @@ def validate_frames(output):
             numbers.append(int(frame.stem.rsplit("_", 1)[1]))
         except ValueError:
             raise PipelineError(f"Unexpected frame filename: {frame.name}")
-    expected = list(range(numbers[0], numbers[-1] + 1))
+    numbers.sort()
+    if len(numbers) != len(set(numbers)):
+        raise PipelineError("Frame sequence contains duplicate frame numbers.")
+    if numbers[0] != 1:
+        raise PipelineError(f"Frame sequence must start at frame 1; found frame {numbers[0]}.")
+    expected = list(range(1, numbers[-1] + 1))
     if numbers != expected:
         missing = sorted(set(expected) - set(numbers))
         raise PipelineError(f"Frame sequence has gaps. First missing frame numbers: {missing[:12]}")
+    if expected_duration is not None:
+        if expected_duration <= 0 or fps <= 0:
+            raise PipelineError(f"Invalid expected duration or frame rate: {expected_duration}s at {fps} fps.")
+        required_frames = math.ceil(expected_duration * fps)
+        if len(numbers) < required_frames:
+            raise PipelineError(
+                f"Frame sequence is too short for narration: {len(numbers)} frames available, "
+                f"{required_frames} required for {expected_duration:.2f}s at {fps} fps."
+            )
     return numbers[0], len(frames)
 
 
