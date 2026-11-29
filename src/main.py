@@ -43,7 +43,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
    end=cur+dur*len(chunk.split())/len(words)
    events.append(f"Dialogue: 0,{stamp(cur)},{stamp(end)},Default,,45,45,245,,{chunk}")
    cur=end
-  (OUT/"captions.ass").write_text(header+"\\n".join(events)+"\\n")
+  (OUT/"captions.ass").write_text(header+"\n".join(events)+"\n")
   blender_env=os.environ.copy()
   blender_cmd=["blender","-b","--python-exit-code","1","--python",str(ROOT/"src/in_this_town_scene.py"),"--",str(OUT)]
   run_logged(blender_cmd,OUT/"blender.log","Blender render",blender_env)
