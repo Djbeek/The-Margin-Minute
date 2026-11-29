@@ -42,8 +42,8 @@ def rounded(draw, box, fill, outline=None, radius=28, width=3):
     draw.rounded_rectangle(box, radius=radius, fill=fill, outline=outline, width=width)
 
 
-def draw_visual(draw, idx, scene):
-    key = (scene.get('heading', '') + ' ' + scene.get('caption', '')).lower()
+def draw_visual(draw, idx, scene, video_title):
+    key = (video_title + ' ' + scene.get('heading', '') + ' ' + scene.get('caption', '')).lower()
     rounded(draw, (76, 300, 1004, 940), PANEL, (49, 73, 101), 42, 3)
     cx, cy = 540, 610
     if "bond" in key or "yield" in key or "coupon" in key or "interest" in key:
@@ -120,7 +120,7 @@ def make_slide(scene, idx, title):
     d.text((885, 100), f"{idx:02d} / 05", font=font(28, True), fill=MUTED)
     d.rounded_rectangle((100, 205, 980, 218), radius=6, fill=(40, 58, 82))
     d.rounded_rectangle((100, 205, 100 + int(880*idx/5), 218), radius=6, fill=ACCENT)
-    draw_visual(d, idx, scene)
+    draw_visual(d, idx, scene, title)
     # Text hierarchy
     d.text((100, 1030), "THE BIG IDEA", font=font(25, True), fill=ACCENT)
     heading = textwrap.wrap(scene["heading"], width=25)
@@ -158,26 +158,47 @@ def srt_time(seconds):
 
 
 def make_subtitles(text, duration):
-    # Phrase-level captions, timed proportionally to spoken word count.
+    # Explicit ASS canvas and line breaks keep captions readable on a 9:16 frame.
     words = re.findall(r"\S+", text.strip())
     chunks, current = [], []
     for word in words:
         current.append(word)
-        if len(current) >= 7 or word.endswith((".", "?", "!", ";", ":")):
+        if len(current) >= 6 or word.endswith((".", "?", "!", ";", ":")):
             chunks.append(" ".join(current))
             current = []
     if current:
         chunks.append(" ".join(current))
-    weights = [max(1, len(c.split())) for c in chunks]
+    weights = [max(1, len(chunk.split())) for chunk in chunks]
     total = sum(weights)
+    def ass_time(value):
+        centis = int(round(value * 100))
+        h, rem = divmod(centis, 360000)
+        m, rem = divmod(rem, 6000)
+        sec, cs = divmod(rem, 100)
+        return f"{h}:{m:02}:{sec:02}.{cs:02}"
+    header = """[Script Info]
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+WrapStyle: 2
+ScaledBorderAndShadow: yes
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,DejaVu Sans,48,&H00FFFFFF,&H0000FFFF,&H00101825,&H9909101D,-1,0,0,0,100,100,0,0,3,3,0,2,80,80,190,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+"""
     cursor = 0.0
-    entries = []
-    for i, (chunk, weight) in enumerate(zip(chunks, weights), 1):
+    events = []
+    for chunk, weight in zip(chunks, weights):
         start = cursor
         cursor += duration * weight / total
-        entries.append(f"{i}\n{srt_time(start)} --> {srt_time(cursor)}\n{chunk}\n")
-    path = OUT / "captions.srt"
-    path.write_text("\n".join(entries), encoding="utf-8")
+        safe = chunk.replace("{", "(").replace("}", ")")
+        events.append(f"Dialogue: 0,{ass_time(start)},{ass_time(cursor)},Default,,0,0,0,,{safe}")
+    path = OUT / "captions.ass"
+    path.write_text(header + "\n".join(events) + "\n", encoding="utf-8")
     return path
 
 
@@ -213,7 +234,7 @@ def build_video(data):
     run(["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(concat_file),
          "-c", "copy", str(silent)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     video = OUT / "the-margin-minute.mp4"
-    subtitle_filter = "subtitles=output/captions.srt:original_size=1080x1920:force_style='FontName=DejaVu Sans,FontSize=11,Bold=1,PrimaryColour=&H00FFFFFF,OutlineColour=&H00101825,BorderStyle=3,Outline=1,Shadow=0,Alignment=2,MarginV=150,WrapStyle=2'"
+    subtitle_filter = "subtitles=output/captions.ass"
     run(["ffmpeg", "-y", "-i", str(silent), "-i", str(narration), "-vf", subtitle_filter,
          "-map", "0:v:0", "-map", "1:a:0", "-c:v", "libx264", "-preset", "veryfast",
          "-crf", "22", "-c:a", "aac", "-b:a", "160k", "-shortest",
@@ -229,7 +250,7 @@ def main():
     video = build_video(data)
     metadata = {"title": data["title"], "description": data["description"],
                 "sources": data.get("sources", []), "video_file": video.name,
-                "format": "1080x1920 vertical", "captions": "phrase-synchronized SRT burned in",
+                "format": "1080x1920 vertical", "captions": "phrase-synchronized ASS captions, bottom aligned and sized for 1080x1920",
                 "visuals": "scene-specific illustrated graphics with gentle zoom animation"}
     OUT.joinpath("metadata.json").write_text(json.dumps(metadata, indent=2))
     print("Preview ready:", video)
