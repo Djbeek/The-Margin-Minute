@@ -3,7 +3,7 @@ from mathutils import Vector
 out=sys.argv[sys.argv.index("--")+1]
 bpy.ops.object.select_all(action="SELECT"); bpy.ops.object.delete(use_global=False)
 s=bpy.context.scene
-s.render.engine="BLENDER_EEVEE_NEXT"; s.eevee.taa_render_samples=16
+s.render.engine="BLENDER_EEVEE"
 s.render.resolution_x=720; s.render.resolution_y=1280; s.render.resolution_percentage=100
 s.render.fps=24; s.frame_start=1; s.frame_end=960
 s.render.image_settings.file_format="PNG"; s.render.filepath=out+"/frame_"
