@@ -28,10 +28,13 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
-      - name: Validate
+      - name: Validate source and episode content
         run: |
-          python -m py_compile src/main.py src/in_this_town_scene.py src/diagnostics.py
+          python -m py_compile src/main.py src/in_this_town_scene.py src/diagnostics.py scripts/validate_content.py
           python -m json.tool scripts.json > /dev/null
+          python -m json.tool episode_bank.json > /dev/null
+          python -m json.tool season_one_scripts.json > /dev/null
+          python scripts/validate_content.py
       - name: Render animated Short
         run: python -m src.main
       - name: Upload pilot
