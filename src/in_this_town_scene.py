@@ -33,7 +33,7 @@ if "BLENDER_WORKBENCH" in available_engines:
 else:
  s.render.engine="BLENDER_EEVEE_NEXT" if "BLENDER_EEVEE_NEXT" in available_engines else "BLENDER_EEVEE"
 RENDER_MODE=os.getenv("RENDER_MODE","preview").strip().lower()
-s.render.resolution_x=720; s.render.resolution_y=1280; s.render.resolution_percentage=25 if RENDER_MODE=="preview" else 50
+s.render.resolution_x=720; s.render.resolution_y=1280; s.render.resolution_percentage=35 if RENDER_MODE=="preview" else 100
 s.render.threads_mode="FIXED"; s.render.threads=2
 if hasattr(s, "eevee") and hasattr(s.eevee, "taa_render_samples"): s.eevee.taa_render_samples=16 if RENDER_MODE=="preview" else 64
 s.render.fps=24; s.frame_start=1; s.frame_end=TARGET_END
@@ -98,27 +98,41 @@ for idx,frame in enumerate([80,230,390,560,740]):
  bpy.ops.mesh.primitive_torus_add(major_radius=.45,minor_radius=.045,major_segments=32,minor_segments=8,location=(0,-1.65,2.2))
  ring=bpy.context.object; ring.name="Expanding sound ring "+str(idx); ring.data.materials.append(wave)
  ring.rotation_euler=(math.pi/2,0,0)
- for f,sc in [(frame,(.12,.12,.12)),(frame+30,(.52+idx*.035,.52+idx*.035,.52+idx*.035)),(frame+45,(.68+idx*.035,.68+idx*.035,.68+idx*.035))]:
+ for f,sc in [(frame,(.12,.12,.12)),(frame+18,(.52+idx*.035,.52+idx*.035,.52+idx*.035)),(frame+30,(.68+idx*.035,.68+idx*.035,.68+idx*.035)),(frame+48,(.12,.12,.12))]:
   ring.scale=sc; ring.keyframe_insert(data_path="scale",frame=timeline_frame(f))
 # Objects that create the escalating sounds
 door=cube("Slamming door",(-3,-1,1.4),(1.55,.18,2.8),red)
+# A true hinge pivot makes the door swing around its left edge rather than its center.
+hinge=bpy.data.objects.new("Door hinge pivot",None); s.collection.objects.link(hinge); hinge.location=(-3.72,-1.13,1.4)
+door.parent=hinge; door.matrix_parent_inverse=hinge.matrix_world.inverted(); door.location=(.775,0,0)
 # Visible trim, handle, and hinge details make the door read as a door in close-up.
 cube("Door frame left",(-3.88,-1,1.4),(.16,1.78,3.02),gold,.035)
 cube("Door frame right",(-2.12,-1,1.4),(.16,1.78,3.02),gold,.035)
-cube("Door handle",(-2.48,-1.13,1.38),(.12,.12,.12),gold,.04)
+handle=cube("Door handle",(-2.48,-1.13,1.38),(.12,.12,.12),gold,.04)
+handle.parent=hinge; handle.matrix_parent_inverse=hinge.matrix_world.inverted(); handle.location=(1.24,-.02,-.02)
 for hz in [.45,1.35,2.35]:
- cube("Door hinge",(-3.72,-1.13,hz),(.08,.06,.22),black,.02)
+ cube("Door hinge detail",(-3.72,-1.13,hz),(.08,.06,.22),black,.02)
 for f,ang in [(1,0),(70,0),(95,-1.15),(125,0),(960,0)]:
- door.rotation_euler[1]=ang; door.keyframe_insert(data_path="rotation_euler",frame=timeline_frame(f))
-# Hero reacts with arms over ears, then steps out partying
+ hinge.rotation_euler[2]=ang; hinge.keyframe_insert(data_path="rotation_euler",frame=timeline_frame(f))
+# Hero reacts, signals, and finally dances. Each beat is visible in the actual camera cuts.
 for f,loc in [(1,(-.7,-2.2,0)),(250,(-.7,-2.2,0)),(410,(-.7,-2.2,.1)),(620,(-.7,-2.2,0)),(800,(.4,-2.2,0)),(960,(.4,-2.2,0))]:
  hero.location=loc; hero.keyframe_insert(data_path="location",frame=timeline_frame(f))
 for i,a in enumerate(ha):
- for f,v in [(1,0),(250,0),(420,1.2 if i==0 else -1.2),(600,1.2 if i==0 else -1.2),(790,0),(960,0)]:
+ for f,v in [(1,0),(250,0),(420,1.2 if i==0 else -1.2),(600,1.2 if i==0 else -1.2),(760,0),(810,1.0 if i==0 else -1.0),(850,-.9 if i==0 else .9),(900,1.0 if i==0 else -1.0),(960,0)]:
   a.rotation_euler[1]=v; a.keyframe_insert(data_path="rotation_euler",frame=timeline_frame(f))
 for i,l in enumerate(hl):
- for f,v in [(1,0),(780,0),(830,.55 if i==0 else -.55),(900,0),(960,0)]:
+ for f,v in [(1,0),(780,0),(810,.6 if i==0 else -.6),(850,-.6 if i==0 else .6),(900,.6 if i==0 else -.6),(960,0)]:
   l.rotation_euler[1]=v; l.keyframe_insert(data_path="rotation_euler",frame=timeline_frame(f))
+# Neighbor copies the hand-signal routine, then joins the final dance.
+for i,a in enumerate(na):
+ for f,v in [(1,0),(450,0),(520,1.0 if i==0 else -1.0),(650,1.0 if i==0 else -1.0),(760,0),(810,1.0 if i==0 else -1.0),(850,-.9 if i==0 else .9),(900,1.0 if i==0 else -1.0),(960,0)]:
+  a.rotation_euler[1]=v; a.keyframe_insert(data_path="rotation_euler",frame=timeline_frame(f))
+for i,l in enumerate(nl):
+ for f,v in [(1,0),(780,0),(810,-.55 if i==0 else .55),(850,.55 if i==0 else -.55),(900,-.55 if i==0 else .55),(960,0)]:
+  l.rotation_euler[1]=v; l.keyframe_insert(data_path="rotation_euler",frame=timeline_frame(f))
+for f,z in [(1,0),(790,0),(820,.18),(850,0),(880,.18),(920,0),(960,.1)]:
+ hero.location.z=z; hero.keyframe_insert(data_path="location",frame=timeline_frame(f))
+ neighbor.location.z=z; neighbor.keyframe_insert(data_path="location",frame=timeline_frame(f))
 for f,loc in [(1,(2,-1.2,0)),(330,(2,-1.2,0)),(420,(2.5,-1.2,0)),(650,(2,-1.2,0)),(960,(2,-1.2,0))]:
  neighbor.location=loc; neighbor.keyframe_insert(data_path="location",frame=timeline_frame(f))
 # Party lights and music-note props
