@@ -35,7 +35,11 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
   end=cur+dur*len(chunk.split())/len(words); events.append(f"Dialogue: 0,{stamp(cur)},{stamp(end)},Default,,45,45,245,,{chunk}"); cur=end
  (OUT/"captions.ass").write_text(header+"\n".join(events)+"\n")
  run(["blender","-b","--python",str(ROOT/"src/in_this_town_scene.py"),"--",str(OUT)])
- run(["ffmpeg","-y","-framerate","24","-i",str(OUT/"frame_%04d.png"),"-i",str(OUT/"narration.wav"),"-vf",f"subtitles={OUT/'captions.ass'}","-map","0:v:0","-map","1:a:0","-c:v","libx264","-preset","veryfast","-crf","18","-c:a","aac","-b:a","160k","-shortest","-movflags","+faststart",str(OUT/"in-this-town-pilot.mp4")])
+ first_frame=OUT/"frame_0001.png"
+ if not first_frame.exists():
+  candidates=sorted(OUT.glob("frame_*.png"))
+  raise RuntimeError(f"Blender did not create expected frame_0001.png. Found {len(candidates)} frame files.")
+ run(["ffmpeg","-y","-framerate","24","-start_number","1","-i",str(OUT/"frame_%04d.png"),"-i",str(OUT/"narration.wav"),"-vf",f"subtitles={OUT/'captions.ass'}","-map","0:v:0","-map","1:a:0","-c:v","libx264","-preset","veryfast","-crf","18","-c:a","aac","-b:a","160k","-shortest","-movflags","+faststart",str(OUT/"in-this-town-pilot.mp4")])
  (OUT/"metadata.json").write_text(json.dumps({"title":data["title"],"duration_seconds":round(dur,2),"format":"720x1280 vertical 24fps","visual_style":"Original Blender-rendered block-character animation","sources":data["sources"]},indent=2))
  print("Rendered",OUT/"in-this-town-pilot.mp4")
 if __name__=="__main__": main()
