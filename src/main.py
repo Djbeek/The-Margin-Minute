@@ -1,16 +1,25 @@
 import json
+import re
 import subprocess
+import textwrap
 from datetime import datetime, timezone
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "output"
-OUT.mkdir(exist_ok=True)
-WIDTH, HEIGHT = 1080, 1920
-VOICE = "en_US-lessac-medium"
+SLIDES = OUT / "slides"
 PIPER = Path("/tmp/piper")
+OUT.mkdir(exist_ok=True)
+SLIDES.mkdir(exist_ok=True)
 PIPER.mkdir(exist_ok=True)
+W, H, FPS = 1080, 1920, 30
+VOICE = "en_US-lessac-medium"
+BG = (9, 16, 29)
+PANEL = (20, 34, 55)
+ACCENT = (83, 224, 194)
+WHITE = (247, 249, 252)
+MUTED = (184, 198, 216)
 
 
 def choose_script():
@@ -20,41 +29,137 @@ def choose_script():
 
 
 def font(size, bold=False):
-    path = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf" if bold else "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
-    return ImageFont.truetype(path, size)
+    name = "DejaVuSans-Bold.ttf" if bold else "DejaVuSans.ttf"
+    return ImageFont.truetype("/usr/share/fonts/truetype/dejavu/" + name, size)
 
 
-def make_slide(scene, index):
-    image = Image.new("RGB", (WIDTH, HEIGHT), (12, 18, 31))
-    d = ImageDraw.Draw(image)
-    accent, white, muted = (92, 210, 190), (245, 247, 250), (180, 192, 210)
-    d.rounded_rectangle((70, 85, 1010, 165), radius=28, fill=(25, 39, 59))
-    d.text((105, 105), "THE MARGIN MINUTE", font=font(32, True), fill=accent)
-    d.text((880, 108), f"{index}/5", font=font(30), fill=muted)
-    d.rounded_rectangle((90, 310, 990, 900), radius=40, fill=(23, 37, 57), outline=(52, 73, 99), width=3)
-    # Decorative illustration, not a representation of real market data.
-    points = [(180, 760), (330, 680), (470, 720), (620, 550), (770, 590), (890, 430)]
-    d.line(points, fill=accent, width=12, joint="curve")
-    for x, y in points:
-        d.ellipse((x-12, y-12, x+12, y+12), fill=white)
-    d.text((100, 1060), scene["heading"][:50], font=font(66, True), fill=white)
-    words, lines, line = scene["caption"].split(), [], ""
+def centered(draw, xy, text, fnt, fill):
+    box = draw.textbbox((0, 0), text, font=fnt)
+    draw.text((xy[0] - (box[2] - box[0]) / 2, xy[1]), text, font=fnt, fill=fill)
+
+
+def rounded(draw, box, fill, outline=None, radius=28, width=3):
+    draw.rounded_rectangle(box, radius=radius, fill=fill, outline=outline, width=width)
+
+
+def draw_visual(draw, idx, title):
+    key = title.lower()
+    rounded(draw, (76, 300, 1004, 940), PANEL, (49, 73, 101), 42, 3)
+    cx, cy = 540, 610
+    if "bond" in key or "yield" in key or "rate" in key:
+        # Bond certificate + inverse price/yield arrows.
+        rounded(draw, (170, 390, 510, 790), (30, 53, 78), ACCENT, 30, 4)
+        centered(draw, (340, 445), "BOND", font(48, True), WHITE)
+        centered(draw, (340, 535), "FIXED", font(30, True), ACCENT)
+        centered(draw, (340, 585), "PAYMENTS", font(30, True), ACCENT)
+        draw.line((570, 500, 850, 500), fill=(255, 137, 120), width=16)
+        draw.polygon([(850, 500), (800, 462), (800, 538)], fill=(255, 137, 120))
+        draw.line((850, 700, 570, 700), fill=ACCENT, width=16)
+        draw.polygon([(570, 700), (620, 662), (620, 738)], fill=ACCENT)
+        centered(draw, (710, 420), "YIELD ↑", font(40, True), (255, 160, 145))
+        centered(draw, (710, 745), "PRICE ↓", font(40, True), ACCENT)
+    elif "inflation" in key or "basket" in key or "price" in key:
+        items = [("FOOD", 220, 470), ("HOME", 540, 470), ("TRAVEL", 860, 470), ("CARE", 380, 730), ("GOODS", 700, 730)]
+        for label, x, y in items:
+            rounded(draw, (x-115, y-75, x+115, y+75), (31, 54, 79), (68, 100, 130), 24, 3)
+            centered(draw, (x, y-22), label, font(30, True), WHITE)
+        centered(draw, (540, 860), "A BASKET, NOT ONE PRICE", font(32, True), ACCENT)
+    elif "scarcity" in key or "supply" in key or "demand" in key:
+        for x in (260, 410, 560, 710, 860):
+            rounded(draw, (x-48, 430, x+48, 590), (44, 76, 105), ACCENT, 15, 3)
+        centered(draw, (540, 675), "SUPPLY", font(42, True), WHITE)
+        draw.line((210, 770, 870, 770), fill=(255, 164, 139), width=10)
+        draw.polygon([(870,770),(830,740),(830,800)], fill=(255,164,139))
+        centered(draw, (540, 820), "FEWER UNITS • COMPETING BUYERS", font(28, True), ACCENT)
+    elif "opportunity" in key or "choice" in key or "cost" in key:
+        rounded(draw, (150, 430, 490, 760), (32, 58, 83), ACCENT, 28, 4)
+        rounded(draw, (590, 430, 930, 760), (32, 58, 83), (255, 164, 139), 28, 4)
+        centered(draw, (320, 520), "OPTION A", font(42, True), WHITE)
+        centered(draw, (320, 620), "CHOOSE", font(34, True), ACCENT)
+        centered(draw, (760, 520), "OPTION B", font(42, True), WHITE)
+        centered(draw, (760, 620), "GIVE UP", font(34, True), (255, 164, 139))
+        centered(draw, (540, 830), "THE NEXT-BEST ALTERNATIVE", font(31, True), WHITE)
+    else:
+        # Generic concept flow, distinct numbered cards rather than a fake market chart.
+        labels = ["IDEA", "CHOICE", "RESULT"]
+        for i, label in enumerate(labels):
+            x = 235 + i * 305
+            rounded(draw, (x-125, 500, x+125, 730), (31, 55, 81), ACCENT, 30, 3)
+            centered(draw, (x, 555), str(i+1), font(58, True), ACCENT)
+            centered(draw, (x, 645), label, font(27, True), WHITE)
+            if i < 2:
+                draw.line((x+135, 615, x+170, 615), fill=MUTED, width=8)
+                draw.polygon([(x+170,615),(x+150,600),(x+150,630)], fill=MUTED)
+
+
+def make_slide(scene, idx, title):
+    im = Image.new("RGB", (W, H), BG)
+    d = ImageDraw.Draw(im)
+    # Brand header and section marker
+    rounded(d, (64, 70, 1016, 165), (22, 38, 60), None, 32)
+    d.text((100, 98), "THE MARGIN MINUTE", font=font(32, True), fill=ACCENT)
+    d.text((885, 100), f"{idx:02d} / 05", font=font(28, True), fill=MUTED)
+    d.rounded_rectangle((100, 205, 980, 218), radius=6, fill=(40, 58, 82))
+    d.rounded_rectangle((100, 205, 100 + int(880*idx/5), 218), radius=6, fill=ACCENT)
+    draw_visual(d, idx, title)
+    # Text hierarchy
+    d.text((100, 1030), "THE BIG IDEA", font=font(25, True), fill=ACCENT)
+    heading = textwrap.wrap(scene["heading"], width=25)
+    y = 1090
+    for line in heading[:2]:
+        d.text((95, y), line, font=font(64, True), fill=WHITE)
+        y += 82
+    caption = textwrap.wrap(scene["caption"], width=37)
+    y += 35
+    for line in caption[:3]:
+        d.text((100, y), line, font=font(39), fill=MUTED)
+        y += 60
+    rounded(d, (78, 1650, 1002, 1760), (21, 36, 57), (49, 73, 101), 28, 2)
+    d.text((112, 1686), "ECONOMICS  •  FINANCE  •  EXPLAINED", font=font(25, True), fill=ACCENT)
+    return im
+
+
+def run(args, **kwargs):
+    subprocess.run(args, check=True, **kwargs)
+
+
+def probe_duration(path):
+    result = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration",
+                             "-of", "default=noprint_wrappers=1:nokey=1", str(path)],
+                            capture_output=True, text=True, check=True)
+    return float(result.stdout.strip())
+
+
+def srt_time(seconds):
+    ms = int(round(seconds * 1000))
+    h, ms = divmod(ms, 3600000)
+    m, ms = divmod(ms, 60000)
+    s, ms = divmod(ms, 1000)
+    return f"{h:02}:{m:02}:{s:02},{ms:03}"
+
+
+def make_subtitles(text, duration):
+    # Phrase-level captions, timed proportionally to spoken word count.
+    words = re.findall(r"\S+", text.strip())
+    chunks, current = [], []
     for word in words:
-        test = (line + " " + word).strip()
-        if d.textbbox((0, 0), test, font=font(42))[2] > 850:
-            lines.append(line)
-            line = word
-        else:
-            line = test
-    if line:
-        lines.append(line)
-    y = 1190
-    for item in lines[:5]:
-        d.text((105, y), item, font=font(42), fill=muted)
-        y += 65
-    d.rounded_rectangle((100, 1690, 980, 1705), radius=7, fill=(48, 65, 88))
-    d.rounded_rectangle((100, 1690, 100 + 880 * index // 5, 1705), radius=7, fill=accent)
-    return image
+        current.append(word)
+        if len(current) >= 7 or word.endswith((".", "?", "!", ";", ":")):
+            chunks.append(" ".join(current))
+            current = []
+    if current:
+        chunks.append(" ".join(current))
+    weights = [max(1, len(c.split())) for c in chunks]
+    total = sum(weights)
+    cursor = 0.0
+    entries = []
+    for i, (chunk, weight) in enumerate(zip(chunks, weights), 1):
+        start = cursor
+        cursor += duration * weight / total
+        entries.append(f"{i}\n{srt_time(start)} --> {srt_time(cursor)}\n{chunk}\n")
+    path = OUT / "captions.srt"
+    path.write_text("\n".join(entries), encoding="utf-8")
+    return path
 
 
 def build_video(data):
@@ -62,33 +167,38 @@ def build_video(data):
     config = PIPER / f"{VOICE}.onnx.json"
     base = "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/lessac/medium/"
     if not model.exists():
-        subprocess.run(["curl", "-L", "--fail", base + f"{VOICE}.onnx", "-o", str(model)], check=True)
+        run(["curl", "-L", "--fail", base + f"{VOICE}.onnx", "-o", str(model)])
     if not config.exists():
-        subprocess.run(["curl", "-L", "--fail", base + f"{VOICE}.onnx.json", "-o", str(config)], check=True)
-
+        run(["curl", "-L", "--fail", base + f"{VOICE}.onnx.json", "-o", str(config)])
     narration = OUT / "narration.wav"
-    subprocess.run(["piper", "--model", str(model), "--config", str(config), "--output_file", str(narration)],
-                   input=data["narration"].encode(), check=True)
-    probe = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration",
-                            "-of", "default=noprint_wrappers=1:nokey=1", str(narration)],
-                           capture_output=True, text=True, check=True)
-    duration = float(probe.stdout.strip())
-    slides = OUT / "slides"
-    slides.mkdir(exist_ok=True)
-    concat = []
+    run(["piper", "--model", str(model), "--config", str(config), "--output_file", str(narration)],
+        input=data["narration"].encode())
+    duration = probe_duration(narration)
+    captions = make_subtitles(data["narration"], duration)
+    per_scene = duration / len(data["scenes"])
+    segment_paths = []
     for i, scene in enumerate(data["scenes"], 1):
-        path = slides / f"slide_{i}.png"
-        make_slide(scene, i).save(path)
-        concat += [f"file '{path.as_posix()}'", f"duration {duration / 5:.3f}"]
-    concat.append(f"file '{(slides / 'slide_5.png').as_posix()}'")
-    listing = OUT / "slides.txt"
-    listing.write_text("\n".join(concat) + "\n")
+        image_path = SLIDES / f"slide_{i}.png"
+        make_slide(scene, i, data["title"]).save(image_path)
+        segment = OUT / f"segment_{i}.mp4"
+        frames = max(1, round(per_scene * FPS))
+        # Gentle Ken Burns push-in gives each illustrated scene movement.
+        vf = f"zoompan=z='min(zoom+0.00055,1.08)':d={frames}:s={W}x{H}:fps={FPS},format=yuv420p"
+        run(["ffmpeg", "-y", "-loop", "1", "-i", str(image_path), "-t", f"{per_scene:.3f}",
+             "-vf", vf, "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "22",
+             str(segment)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        segment_paths.append(segment)
+    concat_file = OUT / "segments.txt"
+    concat_file.write_text("\n".join(f"file '{p.as_posix()}'" for p in segment_paths) + "\n")
+    silent = OUT / "silent.mp4"
+    run(["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(concat_file),
+         "-c", "copy", str(silent)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     video = OUT / "the-margin-minute.mp4"
-    subprocess.run(["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(listing),
-                    "-i", str(narration), "-vf", "scale=1080:1920,fps=30,format=yuv420p",
-                    "-c:v", "libx264", "-preset", "veryfast", "-crf", "23",
-                    "-c:a", "aac", "-b:a", "160k", "-shortest", "-movflags", "+faststart",
-                    str(video)], check=True)
+    subtitle_filter = "subtitles=captions.srt:force_style='FontName=DejaVu Sans,FontSize=18,Bold=1,PrimaryColour=&H00FFFFFF,OutlineColour=&H00101825,BorderStyle=3,Outline=2,Shadow=0,Alignment=2,MarginV=250'"
+    run(["ffmpeg", "-y", "-i", str(silent), "-i", str(narration), "-vf", subtitle_filter,
+         "-map", "0:v:0", "-map", "1:a:0", "-c:v", "libx264", "-preset", "veryfast",
+         "-crf", "22", "-c:a", "aac", "-b:a", "160k", "-shortest",
+         "-movflags", "+faststart", str(video)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     return video
 
 
@@ -99,7 +209,9 @@ def main():
     OUT.joinpath("script.json").write_text(json.dumps(data, indent=2))
     video = build_video(data)
     metadata = {"title": data["title"], "description": data["description"],
-                "sources": data.get("sources", []), "video_file": video.name}
+                "sources": data.get("sources", []), "video_file": video.name,
+                "format": "1080x1920 vertical", "captions": "phrase-synchronized SRT burned in",
+                "visuals": "scene-specific illustrated graphics with gentle zoom animation"}
     OUT.joinpath("metadata.json").write_text(json.dumps(metadata, indent=2))
     print("Preview ready:", video)
 
