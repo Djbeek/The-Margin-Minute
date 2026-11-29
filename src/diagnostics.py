@@ -51,7 +51,7 @@ def preflight(root, output):
 
 def run_logged(command, log_path, label, env=None):
     with open(log_path, "w", encoding="utf-8") as log:
-        log.write("$ " + " ".join(map(str, command)) + "\\n")
+        log.write("$ " + " ".join(map(str, command)) + "\n")
         log.flush()
         result = subprocess.run(command, stdout=log, stderr=subprocess.STDOUT, text=True, env=env)
     if result.returncode:
@@ -69,7 +69,7 @@ def run_logged(command, log_path, label, env=None):
         for needle, hint in patterns.items():
             if needle in lowered:
                 hints.append(hint)
-        raise PipelineError(f"{label} failed (exit {result.returncode}).\n" + "\\n".join(hints) + "\\nLog tail:\\n" + tail)
+        raise PipelineError(f"{label} failed (exit {result.returncode}).\n" + "\n".join(hints) + "\nLog tail:\n" + tail)
     return result
 
 
