@@ -124,7 +124,7 @@ def validate_video(video, expected_frames, expected_duration):
         raise PipelineError(f"Output MP4 appears incomplete (duration={duration:.2f}s, size={size} bytes).")
     try:
         frame_rate = Fraction(v.get("avg_frame_rate", "0"))
-    except (ValueError, ZeroDivisionError):
+    except (TypeError, ValueError, ZeroDivisionError):
         frame_rate = Fraction(0, 1)
     if frame_rate != Fraction(24, 1):
         raise PipelineError(f"Unexpected frame rate: {v.get('avg_frame_rate')} (expected 24/1).")
