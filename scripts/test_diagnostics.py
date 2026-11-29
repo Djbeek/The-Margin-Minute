@@ -40,6 +40,12 @@ class ValidateVideoTests(unittest.TestCase):
         with self.assertRaisesRegex(PipelineError, "frame rate"):
             validate_video("pilot.mp4", expected_frames=960, expected_duration=40.0)
 
+    @patch("src.diagnostics.subprocess.run")
+    def test_rejects_short_video_stream_even_when_container_duration_matches(self, run):
+        run.return_value = probe_result(format_duration=42.0, video_duration=39.0, audio_duration=42.0)
+        with self.assertRaisesRegex(PipelineError, "Stream too short"):
+            validate_video("pilot.mp4", expected_frames=960, expected_duration=42.0)
+
 
 if __name__ == "__main__":
     unittest.main()
