@@ -125,9 +125,9 @@ if report_progress not in bpy.app.handlers.frame_change_post:
 if RENDER_MODE=="preview":
  preview_dir=Path(out)/"preview"; preview_dir.mkdir(parents=True,exist_ok=True)
  sample_count=8
-  cuts=[frame for frame,_ in scaled_shot_plan(TARGET_END)]
-  sample_indices=[round(i*(len(cuts)-1)/(sample_count-1)) for i in range(sample_count)]
-  sample_frames=[cuts[i] for i in sample_indices]
+ cuts=[frame for frame,_ in scaled_shot_plan(TARGET_END)]
+ sample_indices=[round(i*(len(cuts)-1)/(sample_count-1)) for i in range(sample_count)]
+ sample_frames=[cuts[i] for i in sample_indices]
  s.render.resolution_percentage=25
  print(f"Starting SAFE PREVIEW: {len(sample_frames)} sampled frames at 180x320 internal resolution; no video render.",flush=True)
  for index,frame in enumerate(sample_frames,1):
