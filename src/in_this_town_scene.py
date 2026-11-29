@@ -81,16 +81,16 @@ for idx,frame in enumerate([80,230,390,560,740]):
  bpy.ops.mesh.primitive_torus_add(major_radius=.45,minor_radius=.045,major_segments=32,minor_segments=8,location=(0,-1.65,2.2))
  ring=bpy.context.object; ring.name="Expanding sound ring "+str(idx); ring.data.materials.append(wave)
  ring.rotation_euler=(math.pi/2,0,0)
- for f,sc in [(frame,(.18,.18,.18)),(frame+30,(1.05+idx*.12,1.05+idx*.12,1.05+idx*.12)),(frame+45,(1.35+idx*.12,1.35+idx*.12,1.35+idx*.12))]:
+ for f,sc in [(frame,(.12,.12,.12)),(frame+30,(.52+idx*.035,.52+idx*.035,.52+idx*.035)),(frame+45,(.68+idx*.035,.68+idx*.035,.68+idx*.035))]:
   ring.scale=sc; ring.keyframe_insert(data_path="scale",frame=timeline_frame(f))
 # Objects that create the escalating sounds
-door=cube("Slamming door",(-3,-1,1.4),(.22,1.55,2.8),red)
+door=cube("Slamming door",(-3,-1,1.4),(1.55,.18,2.8),red)
 # Visible trim, handle, and hinge details make the door read as a door in close-up.
 cube("Door frame left",(-3.88,-1,1.4),(.16,1.78,3.02),gold,.035)
 cube("Door frame right",(-2.12,-1,1.4),(.16,1.78,3.02),gold,.035)
-cube("Door handle",(-2.72,-1.84,1.38),(.12,.12,.12),gold,.04)
+cube("Door handle",(-2.48,-1.13,1.38),(.12,.12,.12),gold,.04)
 for hz in [.45,1.35,2.35]:
- cube("Door hinge",(-3.1,-1.83,hz),(.08,.06,.22),black,.02)
+ cube("Door hinge",(-3.72,-1.13,hz),(.08,.06,.22),black,.02)
 for f,ang in [(1,0),(70,0),(95,-1.15),(125,0),(960,0)]:
  door.rotation_euler[1]=ang; door.keyframe_insert(data_path="rotation_euler",frame=timeline_frame(f))
 # Hero reacts with arms over ears, then steps out partying
