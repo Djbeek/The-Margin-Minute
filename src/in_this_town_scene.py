@@ -138,14 +138,14 @@ townies=[
  character("Townie Blue",5.6,1.0,blue),
 ]
 # Loudness meter: each everyday sound makes the wave larger
-cube("Sound meter housing",(4.7,1.7,2.4),(2.35,.3,3.45),black)
-cube("Sound meter bright face",(4.7,1.49,2.4),(2.12,.08,3.2),meter_bg,.06)
-txt("VOLUME",(4.0,1.42,3.72),.28,meter_text)
+cube("Sound meter housing",(7.2,1.7,2.4),(2.35,.3,3.45),black)
+cube("Sound meter bright face",(7.2,1.49,2.4),(2.12,.08,3.2),meter_bg,.06)
+txt("VOLUME",(6.5,1.42,3.72),.28,meter_text)
 for i,label in enumerate(["1x","2x","4x","8x"]):
  z=3.18-i*.62
- txt(label,(3.93,1.405,z),.3,meter_text)
- cube("Meter level "+label,(4.9,1.405,z+.1),(0.72,.055,.16),[meter_low,meter_mid,meter_mid,meter_high][i],.025)
-cube("Meter needle",(4.75,1.36,1.03),(.95,.055,.09),gold,.025)
+ txt(label,(6.43,1.405,z),.3,meter_text)
+ cube("Meter level "+label,(7.4,1.405,z+.1),(0.72,.055,.16),[meter_low,meter_mid,meter_mid,meter_high][i],.025)
+cube("Meter needle",(7.25,1.36,1.03),(.95,.055,.09),gold,.025)
 # Rings are toruses animated larger toward camera for sound bursts
 for idx,frame in enumerate([80,230,390,560,740]):
  bpy.ops.mesh.primitive_torus_add(major_radius=.45,minor_radius=.045,major_segments=32,minor_segments=8,location=(0,-1.65,2.2))
