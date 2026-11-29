@@ -42,22 +42,41 @@ def rounded(draw, box, fill, outline=None, radius=28, width=3):
     draw.rounded_rectangle(box, radius=radius, fill=fill, outline=outline, width=width)
 
 
-def draw_visual(draw, idx, title):
-    key = title.lower()
+def draw_visual(draw, idx, scene):
+    key = (scene.get('heading', '') + ' ' + scene.get('caption', '')).lower()
     rounded(draw, (76, 300, 1004, 940), PANEL, (49, 73, 101), 42, 3)
     cx, cy = 540, 610
-    if "bond" in key or "yield" in key or "rate" in key:
-        # Bond certificate + inverse price/yield arrows.
-        rounded(draw, (170, 390, 510, 790), (30, 53, 78), ACCENT, 30, 4)
-        centered(draw, (340, 445), "BOND", font(48, True), WHITE)
-        centered(draw, (340, 535), "FIXED", font(30, True), ACCENT)
-        centered(draw, (340, 585), "PAYMENTS", font(30, True), ACCENT)
-        draw.line((570, 500, 850, 500), fill=(255, 137, 120), width=16)
-        draw.polygon([(850, 500), (800, 462), (800, 538)], fill=(255, 137, 120))
-        draw.line((850, 700, 570, 700), fill=ACCENT, width=16)
-        draw.polygon([(570, 700), (620, 662), (620, 738)], fill=ACCENT)
-        centered(draw, (710, 420), "YIELD ↑", font(40, True), (255, 160, 145))
-        centered(draw, (710, 745), "PRICE ↓", font(40, True), ACCENT)
+    if "bond" in key or "yield" in key or "coupon" in key or "interest" in key:
+        coral = (255, 151, 132)
+        if "fixed" in key or "payments" in key:
+            rounded(draw, (260, 390, 820, 810), (30, 53, 78), ACCENT, 34, 4)
+            centered(draw, (540, 455), "BOND CERTIFICATE", font(38, True), WHITE)
+            centered(draw, (540, 570), "COUPON", font(30, True), MUTED)
+            centered(draw, (540, 635), "5%  •  FIXED", font(56, True), ACCENT)
+            centered(draw, (540, 735), "Payment terms stay the same", font(25), WHITE)
+        elif "newly" in key or "new rates" in key or "higher" in key:
+            rounded(draw, (140, 420, 485, 780), (30, 53, 78), ACCENT, 28, 4)
+            rounded(draw, (595, 420, 940, 780), (30, 53, 78), coral, 28, 4)
+            centered(draw, (312, 480), "OLD BOND", font(32, True), WHITE)
+            centered(draw, (312, 600), "5%", font(76, True), ACCENT)
+            centered(draw, (767, 480), "NEW BOND", font(32, True), WHITE)
+            centered(draw, (767, 600), "7%", font(76, True), coral)
+            centered(draw, (540, 835), "New issues offer a higher yield", font(29, True), WHITE)
+        elif "price" in key or "fall" in key or "less attractive" in key or "competitive" in key:
+            rounded(draw, (170, 420, 910, 790), (30, 53, 78), None, 28)
+            centered(draw, (540, 485), "OLDER BOND", font(34, True), WHITE)
+            centered(draw, (540, 590), "MARKET PRICE", font(31, True), MUTED)
+            centered(draw, (540, 685), "↓  ADJUSTS DOWN", font(54, True), coral)
+        elif "rates fall" in key or "attractive" in key or "rise" in key:
+            rounded(draw, (170, 420, 910, 790), (30, 53, 78), None, 28)
+            centered(draw, (540, 490), "MARKET RATES FALL", font(40, True), ACCENT)
+            centered(draw, (540, 600), "EXISTING BOND", font(34, True), WHITE)
+            centered(draw, (540, 690), "↑  PRICE MAY RISE", font(52, True), ACCENT)
+        else:
+            rounded(draw, (170, 420, 910, 790), (30, 53, 78), ACCENT, 28, 3)
+            centered(draw, (540, 490), "COUPON RATE", font(32, True), MUTED)
+            centered(draw, (540, 590), "DOES NOT CHANGE", font(48, True), WHITE)
+            centered(draw, (540, 690), "when market price moves", font(30), ACCENT)
     elif "inflation" in key or "basket" in key or "price" in key:
         items = [("FOOD", 220, 470), ("HOME", 540, 470), ("TRAVEL", 860, 470), ("CARE", 380, 730), ("GOODS", 700, 730)]
         for label, x, y in items:
@@ -101,7 +120,7 @@ def make_slide(scene, idx, title):
     d.text((885, 100), f"{idx:02d} / 05", font=font(28, True), fill=MUTED)
     d.rounded_rectangle((100, 205, 980, 218), radius=6, fill=(40, 58, 82))
     d.rounded_rectangle((100, 205, 100 + int(880*idx/5), 218), radius=6, fill=ACCENT)
-    draw_visual(d, idx, title)
+    draw_visual(d, idx, scene)
     # Text hierarchy
     d.text((100, 1030), "THE BIG IDEA", font=font(25, True), fill=ACCENT)
     heading = textwrap.wrap(scene["heading"], width=25)
@@ -194,7 +213,7 @@ def build_video(data):
     run(["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(concat_file),
          "-c", "copy", str(silent)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     video = OUT / "the-margin-minute.mp4"
-    subtitle_filter = "subtitles=output/captions.srt:force_style='FontName=DejaVu Sans,FontSize=18,Bold=1,PrimaryColour=&H00FFFFFF,OutlineColour=&H00101825,BorderStyle=3,Outline=2,Shadow=0,Alignment=2,MarginV=250'"
+    subtitle_filter = "subtitles=output/captions.srt:original_size=1080x1920:force_style='FontName=DejaVu Sans,FontSize=11,Bold=1,PrimaryColour=&H00FFFFFF,OutlineColour=&H00101825,BorderStyle=3,Outline=1,Shadow=0,Alignment=2,MarginV=150,WrapStyle=2'"
     run(["ffmpeg", "-y", "-i", str(silent), "-i", str(narration), "-vf", subtitle_filter,
          "-map", "0:v:0", "-map", "1:a:0", "-c:v", "libx264", "-preset", "veryfast",
          "-crf", "22", "-c:a", "aac", "-b:a", "160k", "-shortest",
