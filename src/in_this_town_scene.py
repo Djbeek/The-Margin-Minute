@@ -8,7 +8,7 @@ s.render.engine="BLENDER_EEVEE_NEXT" if "BLENDER_EEVEE_NEXT" in available_engine
 s.render.resolution_x=720; s.render.resolution_y=1280; s.render.resolution_percentage=50
 s.render.threads_mode="FIXED"; s.render.threads=2
 if hasattr(s, "eevee") and hasattr(s.eevee, "taa_render_samples"): s.eevee.taa_render_samples=8
-s.render.fps=24; s.frame_start=1; s.frame_end=960
+s.render.fps=24; s.frame_start=1; s.frame_end=TARGET_END
 s.render.image_settings.file_format="PNG"; s.render.filepath=out+"/frame_"
 s.world.color=(.025,.035,.07)
 def mat(n,c,metal=0,emission=0):
@@ -58,34 +58,34 @@ for idx,frame in enumerate([80,230,390,560,740]):
  ring=bpy.context.object; ring.name="Expanding sound ring "+str(idx); ring.data.materials.append(wave)
  ring.rotation_euler=(math.pi/2,0,0)
  for f,sc in [(frame,(.2,.2,.2)),(frame+30,(2.4+idx*.7,2.4+idx*.7,2.4+idx*.7)),(frame+45,(3.1+idx*.8,3.1+idx*.8,3.1+idx*.8))]:
-  ring.scale=sc; ring.keyframe_insert(data_path="scale",frame=f)
+  ring.scale=sc; ring.keyframe_insert(data_path="scale",frame=timeline_frame(f))
 # Objects that create the escalating sounds
 door=cube("Slamming door",(-3,-1,1.4),(.2,1.4,2.8),red)
 for f,ang in [(1,0),(70,0),(95,-1.15),(125,0),(960,0)]:
- door.rotation_euler[1]=ang; door.keyframe_insert(data_path="rotation_euler",frame=f)
+ door.rotation_euler[1]=ang; door.keyframe_insert(data_path="rotation_euler",frame=timeline_frame(f))
 # Hero reacts with arms over ears, then steps out partying
 for f,loc in [(1,(-.7,-2.2,0)),(250,(-.7,-2.2,0)),(410,(-.7,-2.2,.1)),(620,(-.7,-2.2,0)),(800,(.4,-2.2,0)),(960,(.4,-2.2,0))]:
- hero.location=loc; hero.keyframe_insert(data_path="location",frame=f)
+ hero.location=loc; hero.keyframe_insert(data_path="location",frame=timeline_frame(f))
 for i,a in enumerate(ha):
  for f,v in [(1,0),(250,0),(420,1.2 if i==0 else -1.2),(600,1.2 if i==0 else -1.2),(790,0),(960,0)]:
-  a.rotation_euler[1]=v; a.keyframe_insert(data_path="rotation_euler",frame=f)
+  a.rotation_euler[1]=v; a.keyframe_insert(data_path="rotation_euler",frame=timeline_frame(f))
 for i,l in enumerate(hl):
  for f,v in [(1,0),(780,0),(830,.55 if i==0 else -.55),(900,0),(960,0)]:
-  l.rotation_euler[1]=v; l.keyframe_insert(data_path="rotation_euler",frame=f)
+  l.rotation_euler[1]=v; l.keyframe_insert(data_path="rotation_euler",frame=timeline_frame(f))
 for f,loc in [(1,(2,-1.2,0)),(330,(2,-1.2,0)),(420,(2.5,-1.2,0)),(650,(2,-1.2,0)),(960,(2,-1.2,0))]:
- neighbor.location=loc; neighbor.keyframe_insert(data_path="location",frame=f)
+ neighbor.location=loc; neighbor.keyframe_insert(data_path="location",frame=timeline_frame(f))
 # Party lights and music-note props
 for x in [-3.8,3.8]:
  bpy.ops.object.light_add(type="POINT",location=(x,-1,5)); l=bpy.context.object; l.data.energy=0; l.data.color=(.2,.5,1)
- for f,p in [(1,0),(760,0),(810,900),(960,1200)]: l.data.energy=p; l.data.keyframe_insert(data_path="energy",frame=f)
+ for f,p in [(1,0),(760,0),(810,900),(960,1200)]: l.data.energy=p; l.data.keyframe_insert(data_path="energy",frame=timeline_frame(f))
 for i in range(5):
  o=cube("Party confetti",( -3+i*1.5,-2,4+i%2),(.2,.2,.2),wave)
- for f,z in [(1,4+i%2),(790,4+i%2),(850,6+i%2),(960,4+i%2)]: o.location.z=z; o.keyframe_insert(data_path="location",frame=f)
+ for f,z in [(1,4+i%2),(790,4+i%2),(850,6+i%2),(960,4+i%2)]: o.location.z=z; o.keyframe_insert(data_path="location",frame=timeline_frame(f))
 light((0,-7,10),1900,(.65,.8,1),9); light((-7,-1,5),900,(1,.2,.12),7)
 bpy.ops.object.camera_add(location=(0,-15,6.1)); cam=bpy.context.object
 cam.rotation_euler=(Vector((0,.8,2.25))-cam.location).to_track_quat("-Z","Y").to_euler(); cam.data.lens=48; s.camera=cam
 for f,lens in [(1,46),(180,52),(360,46),(560,55),(760,48),(960,52)]:
- cam.data.lens=lens; cam.data.keyframe_insert(data_path="lens",frame=f)
+ cam.data.lens=lens; cam.data.keyframe_insert(data_path="lens",frame=timeline_frame(f))
 s.view_settings.view_transform="Standard"; s.view_settings.look="Medium High Contrast"
 # Blender 5 uses layered Actions without the legacy action.fcurves API.
 # Keyframes default to Bezier interpolation, so no explicit curve pass is needed.
@@ -99,5 +99,5 @@ s.render.filepath=out+"/frame_"
 s.render.resolution_percentage=50
 s.render.use_overwrite=True
 s.frame_change_post.append(report_progress)
-print(f"Starting render: {s.frame_end} frames at 360x640 internal resolution.", flush=True)
+print(f"Starting narration-scaled render: {s.frame_end} frames at 360x640 internal resolution for {narration_seconds:.2f}s narration.", flush=True)
 bpy.ops.render.render(animation=True)
