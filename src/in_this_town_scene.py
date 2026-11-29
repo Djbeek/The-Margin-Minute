@@ -1,0 +1,91 @@
+import bpy, math, sys
+from mathutils import Vector
+out=sys.argv[sys.argv.index("--")+1]
+bpy.ops.object.select_all(action="SELECT"); bpy.ops.object.delete(use_global=False)
+s=bpy.context.scene
+s.render.engine="BLENDER_EEVEE_NEXT"; s.eevee.taa_render_samples=16
+s.render.resolution_x=720; s.render.resolution_y=1280; s.render.resolution_percentage=100
+s.render.fps=24; s.frame_start=1; s.frame_end=960
+s.render.image_settings.file_format="PNG"; s.render.filepath=out+"/frame_"
+s.world.color=(.025,.035,.07)
+def mat(n,c,metal=0,emission=0):
+ m=bpy.data.materials.new(n); m.diffuse_color=(*c,1); m.metallic=metal; m.roughness=.48
+ if emission: m.use_nodes=True; m.node_tree.nodes["Principled BSDF"].inputs["Emission Color"].default_value=(*c,1); m.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value=emission
+ return m
+def cube(n,loc,dim,ma,bev=.04):
+ bpy.ops.mesh.primitive_cube_add(size=1,location=loc); o=bpy.context.object; o.name=n; o.dimensions=dim; bpy.ops.object.transform_apply(location=False,rotation=False,scale=True); o.data.materials.append(ma)
+ if bev: b=o.modifiers.new("Rounded block edges","BEVEL"); b.width=bev; b.segments=2; o.modifiers.new("Weighted normals","WEIGHTED_NORMAL")
+ return o
+def txt(t,loc,size,ma):
+ c=bpy.data.curves.new("Town sign","FONT"); c.body=t; c.size=size; o=bpy.data.objects.new(t,c); s.collection.objects.link(o); o.location=loc; o.rotation_euler=(math.pi/2,0,0); o.data.materials.append(ma); return o
+def light(loc,power,color,size):
+ bpy.ops.object.light_add(type="AREA",location=loc); o=bpy.context.object; o.data.energy=power; o.data.color=color; o.data.shape="DISK"; o.data.size=size; o.rotation_euler=(Vector((0,0,1))-o.location).to_track_quat("-Z","Y").to_euler()
+grass=mat("Grass",(.1,.3,.16)); road=mat("Road",(.07,.09,.15)); skin=mat("Skin",(.83,.57,.38)); shirt=mat("Yellow hoodie",(.95,.55,.04)); blue=mat("Blue shirt",(.06,.22,.78)); black=mat("Black",(.012,.018,.03)); white=mat("White",(.95,.96,1)); brick=mat("Warm buildings",(.36,.18,.12)); teal=mat("Teal",(.04,.35,.32)); wave=mat("Soundwave cyan",(.05,.75,1),emission=2.2); red=mat("Danger red",(.95,.04,.08),emission=1.5)
+cube("Town ground",(0,1,-.4),(40,40,.6),grass); cube("Main street",(0,-1,-.03),(40,5,.16),road)
+for x in [-10,-6,6,10]:
+ cube("Town building",(x,5,2.5),(4,4,5),brick if x<0 else teal)
+ for z in [1.2,2.5,3.8]:
+  for xx in [x-1,x+1]: cube("Window",(xx,2.95,z),(.65,.08,.7),white,.02)
+cube("Town hall",(0,5,2.6),(5,4,5.2),teal); cube("Town sign",(0,2.92,4.3),(4.6,.15,.75),white)
+txt("QUIETVILLE",(-1.65,2.8,4.12),.48,black)
+# Character rigs built from simple block meshes and pivoted limbs
+def character(name,x,y,top):
+ root=bpy.data.objects.new(name+" root",None); s.collection.objects.link(root); root.location=(x,y,0); arms=[]; legs=[]
+ def part(label,loc,dim,ma):
+  o=cube(name+" "+label,(0,0,0),dim,ma); o.parent=root; o.location=loc; return o
+ part("torso",(0,0,1.55),(.92,.48,1.05),top); part("head",(0,-.01,2.42),(.82,.72,.82),skin); part("hair",(0,0,2.83),(.86,.74,.18),black)
+ for ex in [-.18,.18]: part("eye",(ex,-.38,2.5),(.09,.04,.11),black)
+ part("mouth",(0,-.385,2.27),(.22,.035,.055),black)
+ for side in [-1,1]:
+  p=bpy.data.objects.new(name+" arm pivot",None); s.collection.objects.link(p); p.parent=root; p.location=(side*.58,0,1.9)
+  a=cube(name+" arm",(0,0,0),(.27,.32,.85),top); a.parent=p; a.location=(0,0,-.4); arms.append(p)
+  lp=bpy.data.objects.new(name+" leg pivot",None); s.collection.objects.link(lp); lp.parent=root; lp.location=(side*.22,0,1.02)
+  l=cube(name+" leg",(0,0,0),(.32,.38,.9),black); l.parent=lp; l.location=(0,0,-.42); legs.append(lp)
+ return root,arms,legs
+hero,ha,hl=character("YOU",-.7,-2.2,shirt)
+neighbor,na,nl=character("Neighbor",2.0,-1.2,blue)
+# Loudness meter: each everyday sound makes the wave larger
+cube("Sound meter",(4.7,1.7,2.4),(2.2,.18,3.3),black)
+txt("VOLUME",(4.0,1.55,3.7),.26,white)
+for i,label in enumerate(["1x","2x","4x","8x"]):
+ txt(label,(4.1,1.54,3.15-i*.62),.32,white)
+# Rings are toruses animated larger toward camera for sound bursts
+for idx,frame in enumerate([80,230,390,560,740]):
+ bpy.ops.mesh.primitive_torus_add(major_radius=.45,minor_radius=.045,major_segments=32,minor_segments=8,location=(0,-1.65,2.2))
+ ring=bpy.context.object; ring.name="Expanding sound ring "+str(idx); ring.data.materials.append(wave)
+ ring.rotation_euler=(math.pi/2,0,0)
+ for f,sc in [(frame,(.2,.2,.2)),(frame+30,(2.4+idx*.7,2.4+idx*.7,2.4+idx*.7)),(frame+45,(3.1+idx*.8,3.1+idx*.8,3.1+idx*.8))]:
+  ring.scale=sc; ring.keyframe_insert(data_path="scale",frame=f)
+# Objects that create the escalating sounds
+door=cube("Slamming door",(-3,-1,1.4),(.2,1.4,2.8),red)
+for f,ang in [(1,0),(70,0),(95,-1.15),(125,0),(960,0)]:
+ door.rotation_euler[1]=ang; door.keyframe_insert(data_path="rotation_euler",frame=f)
+# Hero reacts with arms over ears, then steps out partying
+for f,loc in [(1,(-.7,-2.2,0)),(250,(-.7,-2.2,0)),(410,(-.7,-2.2,.1)),(620,(-.7,-2.2,0)),(800,(.4,-2.2,0)),(960,(.4,-2.2,0))]:
+ hero.location=loc; hero.keyframe_insert(data_path="location",frame=f)
+for i,a in enumerate(ha):
+ for f,v in [(1,0),(250,0),(420,1.2 if i==0 else -1.2),(600,1.2 if i==0 else -1.2),(790,0),(960,0)]:
+  a.rotation_euler[1]=v; a.keyframe_insert(data_path="rotation_euler",frame=f)
+for i,l in enumerate(hl):
+ for f,v in [(1,0),(780,0),(830,.55 if i==0 else -.55),(900,0),(960,0)]:
+  l.rotation_euler[1]=v; l.keyframe_insert(data_path="rotation_euler",frame=f)
+for f,loc in [(1,(2,-1.2,0)),(330,(2,-1.2,0)),(420,(2.5,-1.2,0)),(650,(2,-1.2,0)),(960,(2,-1.2,0))]:
+ neighbor.location=loc; neighbor.keyframe_insert(data_path="location",frame=f)
+# Party lights and music-note props
+for x in [-3.8,3.8]:
+ bpy.ops.object.light_add(type="POINT",location=(x,-1,5)); l=bpy.context.object; l.data.energy=0; l.data.color=(.2,.5,1)
+ for f,p in [(1,0),(760,0),(810,900),(960,1200)]: l.data.energy=p; l.data.keyframe_insert(data_path="energy",frame=f)
+for i in range(5):
+ o=cube("Party confetti",( -3+i*1.5,-2,4+i%2),(.2,.2,.2),wave)
+ for f,z in [(1,4+i%2),(790,4+i%2),(850,6+i%2),(960,4+i%2)]: o.location.z=z; o.keyframe_insert(data_path="location",frame=f)
+light((0,-7,10),1900,(.65,.8,1),9); light((-7,-1,5),900,(1,.2,.12),7)
+bpy.ops.object.camera_add(location=(0,-15,6.1)); cam=bpy.context.object
+cam.rotation_euler=(Vector((0,.8,2.25))-cam.location).to_track_quat("-Z","Y").to_euler(); cam.data.lens=48; s.camera=cam
+for f,lens in [(1,46),(180,52),(360,46),(560,55),(760,48),(960,52)]:
+ cam.data.lens=lens; cam.data.keyframe_insert(data_path="lens",frame=f)
+s.view_settings.view_transform="Standard"; s.view_settings.look="AgX - Medium High Contrast"
+for ob in s.objects:
+ if ob.animation_data and ob.animation_data.action:
+  for fc in ob.animation_data.action.fcurves:
+   for kp in fc.keyframe_points: kp.interpolation="BEZIER"
+s.frame_set(1); bpy.ops.render.render(animation=True)
