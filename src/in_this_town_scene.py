@@ -3,7 +3,8 @@ from mathutils import Vector
 out=sys.argv[sys.argv.index("--")+1]
 bpy.ops.object.select_all(action="SELECT"); bpy.ops.object.delete(use_global=False)
 s=bpy.context.scene
-available_engines={item.identifier for item in bpy.types.RenderSettings.bl_rna.properties["engine"].enum_items}\ns.render.engine="BLENDER_EEVEE_NEXT" if "BLENDER_EEVEE_NEXT" in available_engines else "BLENDER_EEVEE"
+available_engines={item.identifier for item in bpy.types.RenderSettings.bl_rna.properties["engine"].enum_items}
+s.render.engine="BLENDER_EEVEE_NEXT" if "BLENDER_EEVEE_NEXT" in available_engines else "BLENDER_EEVEE"
 s.render.resolution_x=720; s.render.resolution_y=1280; s.render.resolution_percentage=100
 s.render.fps=24; s.frame_start=1; s.frame_end=960
 s.render.image_settings.file_format="PNG"; s.render.filepath=out+"/frame_"
