@@ -5,8 +5,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from src.timeline import scale_frame
 from src.shot_plan import CAMERA_PRESETS, scaled_shot_plan
 # Tight close-ups keep the town sign out of the top edge of the vertical frame.
-CAMERA_PRESETS["hero_close"] = ((-.7,-6.4,2.8),(-.7,-2.2,2.05),55)
-CAMERA_PRESETS["neighbor_close"] = ((2.0,-6.2,2.8),(2.0,-1.2,2.05),55)
+CAMERA_PRESETS["hero_close"] = ((-.7,-8.2,3.35),(-.7,-2.2,2.05),48)
+CAMERA_PRESETS["neighbor_close"] = ((2.0,-8.0,3.25),(2.0,-1.2,2.05),48)
+CAMERA_PRESETS["door_detail"] = ((-6.6,-9.0,4.0),(-3.0,-1.0,1.45),38)
+CAMERA_PRESETS["meter_detail"] = ((7.0,-7.5,3.7),(7.0,1.5,2.35),42)
+CAMERA_PRESETS["party_close"] = ((0.0,-9.0,4.2),(0.0,-1.8,2.0),46)
+CAMERA_PRESETS["party_wide"] = ((0.0,-19.0,8.0),(0.0,0.0,2.0),38)
 
 args=sys.argv[sys.argv.index("--")+1:]; out=args[0]; narration_seconds=float(args[1]) if len(args)>1 else 40.0
 BASELINE_END=960
@@ -36,7 +40,7 @@ if "BLENDER_WORKBENCH" in available_engines:
 else:
  s.render.engine="BLENDER_EEVEE_NEXT" if "BLENDER_EEVEE_NEXT" in available_engines else "BLENDER_EEVEE"
 RENDER_MODE=os.getenv("RENDER_MODE","preview").strip().lower()
-s.render.resolution_x=720; s.render.resolution_y=1280; s.render.resolution_percentage=35 if RENDER_MODE=="preview" else 100
+s.render.resolution_x=720; s.render.resolution_y=1280; s.render.resolution_percentage=55 if RENDER_MODE=="preview" else 100
 s.render.threads_mode="FIXED"; s.render.threads=2
 if hasattr(s, "eevee") and hasattr(s.eevee, "taa_render_samples"): s.eevee.taa_render_samples=16 if RENDER_MODE=="preview" else 64
 s.render.fps=24; s.frame_start=1; s.frame_end=TARGET_END
@@ -64,26 +68,66 @@ def light(loc,power,color,size):
  bpy.ops.object.light_add(type="AREA",location=loc); o=bpy.context.object; o.data.energy=power; o.data.color=color; o.data.shape="DISK"; o.data.size=size; o.rotation_euler=(Vector((0,0,1))-o.location).to_track_quat("-Z","Y").to_euler()
 grass=mat("Grass",(.12,.42,.2)); road=mat("Road",(.055,.075,.12)); skin=mat("Skin",(.95,.63,.43)); shirt=mat("Yellow hoodie", (1.0,.58,.035),emission=.08); blue=mat("Blue shirt",(.045,.28,.95),emission=.06); black=mat("Black",(.012,.018,.03)); white=mat("White",(.98,.98,1),emission=.12); brick=mat("Warm buildings",(.48,.19,.11)); teal=mat("Teal",(.025,.42,.39)); wave=mat("Soundwave cyan",(.025,.48,.72),emission=.45); red=mat("Danger red",(.95,.025,.035),emission=.12)
 gold=mat("Warm gold", (1.0,.62,.08),emission=.18); meter_bg=mat("Meter face",(.08,.13,.2)); meter_text=mat("Meter lettering",(.9,.98,1),emission=.7); meter_low=mat("Meter green",(.12,.85,.38),emission=.5); meter_mid=mat("Meter amber",(1,.55,.06),emission=.5); meter_high=mat("Meter red",(1,.035,.035),emission=.6)
-cube("Town ground",(0,1,-.4),(40,40,.6),grass); cube("Main street",(0,-1,-.03),(40,5,.16),road)
-for x in [-10,-6,6,10]:
- cube("Town building",(x,5,2.5),(4,4,5),brick if x<0 else teal)
- for z in [1.2,2.5,3.8]:
-  for xx in [x-1,x+1]: cube("Window",(xx,2.95,z),(.65,.08,.7),white,.02)
-cube("Town hall",(0,5,2.6),(5,4,5.2),teal); cube("Town sign",(0,2.92,4.3),(4.6,.15,.75),white)
-txt("QUIETVILLE",(-1.65,2.8,4.12),.48,black)
+cube("Town ground",(0,1,-.4),(60,60,.6),grass)
+sidewalk=mat("Warm concrete",(.58,.57,.53)); asphalt=mat("Asphalt",(.075,.09,.12)); glass=mat("Blue glass",(.08,.36,.58),metal=.18); trim=mat("Cream trim",(.92,.82,.62)); roof=mat("Roof terracotta",(.52,.12,.075)); foliage=mat("Leaf green",(.08,.34,.12)); trunk=mat("Tree bark",(.22,.095,.045))
+cube("Main street",(0,-1.8,-.03),(50,7,.16),asphalt)
+cube("Front sidewalk",(0,2.15,.02),(50,1.2,.22),sidewalk)
+for x in range(-22,23,4): cube("Road center dash",(x,-1.8,.065),(1.8,.12,.025),gold,.01)
+for idx,x in enumerate([-12,-7,7,12]):
+ facade=[brick,teal,mat("Lavender facade",(.38,.24,.53)),mat("Coral facade",(.68,.25,.16))][idx]
+ cube("Town shop "+str(idx),(x,7,2.7),(4.7,5,5.4),facade)
+ cube("Shop roof "+str(idx),(x,7,5.48),(5.0,5.25,.28),roof,.06)
+ for z in [1.45,3.55]:
+  for xx in [x-1.25,x+1.25]:
+   cube("Window frame",(xx,4.43,z),(1.05,.12,1.12),trim,.025)
+   cube("Shop window",(xx,4.35,z),(.82,.06,.88),glass,.02)
+ cube("Shop door",(x,4.35,1.2),(.85,.12,2.2),trim,.025)
+ cube("Door glass",(x,4.27,1.55),(.58,.045,1.0),glass,.01)
+ cube("Shop awning",(x,4.05,2.55),(4.3,.8,.16),[red,blue,gold,teal][idx],.035)
+ for aw in range(5): cube("Awning stripe",(x-1.7+aw*.85,3.63,2.55),(.42,.025,.17),white,.01)
+cube("Town hall",(0,7,2.8),(6,5.4,5.6),teal)
+cube("Town hall roof",(0,7,5.72),(6.35,5.7,.3),trim,.06)
+cube("Town sign",(0,4.22,4.55),(4.8,.18,.82),trim,.08)
+txt("QUIETVILLE",(-1.75,4.1,4.37),.48,black)
+for x in [-1.65,1.65]:
+ cube("Town hall window frame",(x,4.2,2.9),(1.25,.13,1.4),trim,.035)
+ cube("Town hall window glass",(x,4.1,2.9),(1.0,.06,1.12),glass,.02)
+cube("Town hall entrance",(0,4.16,1.35),(1.25,.16,2.5),roof,.035)
+for x,y in [(-9,1.8),(-5,2.0),(5,2.0),(9,1.8)]:
+ bpy.ops.mesh.primitive_cylinder_add(vertices=10,radius=.22,depth=1.7,location=(x,y,.9)); bpy.context.object.name="Tree trunk"; bpy.context.object.data.materials.append(trunk)
+ bpy.ops.mesh.primitive_uv_sphere_add(segments=12,ring_count=8,radius=1.15,location=(x,y,2.15)); bpy.context.object.name="Low-poly tree canopy"; bpy.context.object.data.materials.append(foliage)
+for x in [-8,8]:
+ cube("Street lamp post",(x,1.7,2.2),(.12,.12,4.4),black,.025)
+ cube("Street lamp head",(x,1.7,4.45),(.48,.48,.18),gold,.04)
+ cube("Street lamp glow",(x,1.43,4.43),(.3,.04,.09),white,.02)
+for x in [-3.8,3.8]:
+ cube("Town bench seat",(x,1.65,.62),(1.8,.48,.16),roof,.04)
+ cube("Town bench back",(x,1.88,1.05),(1.8,.14,.8),roof,.04)
 # Character rigs built from simple block meshes and pivoted limbs
 def character(name,x,y,top):
  root=bpy.data.objects.new(name+" root",None); s.collection.objects.link(root); root.location=(x,y,0); arms=[]; legs=[]
- def part(label,loc,dim,ma):
-  o=cube(name+" "+label,(0,0,0),dim,ma); o.parent=root; o.location=loc; return o
- part("torso",(0,0,1.55),(.92,.48,1.05),top); part("head",(0,-.01,2.42),(.82,.72,.82),skin); part("hair",(0,0,2.83),(.86,.74,.18),black)
- for ex in [-.18,.18]: part("eye",(ex,-.38,2.5),(.09,.04,.11),black)
- part("mouth",(0,-.385,2.27),(.22,.035,.055),black)
+ def part(label,loc,dim,ma,bev=.025):
+  o=cube(name+" "+label,(0,0,0),dim,ma,bev); o.parent=root; o.location=loc; return o
+ pants=mat(name+" navy trousers",(.045,.075,.16)); shoes=mat(name+" shoes",(.025,.03,.045))
+ part("torso",(0,0,1.62),(1.02,.54,1.08),top,.055)
+ part("shirt collar",(0,-.285,2.08),(.34,.035,.16),trim,.015)
+ part("shirt pocket",(.27,-.29,1.72),(.22,.035,.22),trim,.015)
+ part("head",(0,-.015,2.55),(.9,.78,.9),skin,.07)
+ part("hair cap",(0,.015,2.99),(.94,.79,.2),black,.05)
+ part("hair fringe",(-.25,-.405,2.82),(.34,.055,.32),black,.035)
+ part("hair side",(.39,-.05,2.72),(.13,.68,.4),black,.025)
+ for ex in [-.205,.205]:
+  part("eye white",(ex,-.414,2.62),(.19,.055,.22),white,.045)
+  part("eye pupil",(ex+.015,-.451,2.61),(.075,.035,.105),black,.025)
+  part("eyebrow",(ex,-.425,2.79),(.23,.045,.055),black,.018)
+ part("smile",(0,-.418,2.34),(.25,.045,.065),black,.02)
  for side in [-1,1]:
-  p=bpy.data.objects.new(name+" arm pivot",None); s.collection.objects.link(p); p.parent=root; p.location=(side*.58,0,1.9)
-  a=cube(name+" arm",(0,0,0),(.27,.32,.85),top); a.parent=p; a.location=(0,0,-.4); arms.append(p)
-  lp=bpy.data.objects.new(name+" leg pivot",None); s.collection.objects.link(lp); lp.parent=root; lp.location=(side*.22,0,1.02)
-  l=cube(name+" leg",(0,0,0),(.32,.38,.9),black); l.parent=lp; l.location=(0,0,-.42); legs.append(lp)
+  p=bpy.data.objects.new(name+" arm pivot",None); s.collection.objects.link(p); p.parent=root; p.location=(side*.64,0,2.0)
+  a=cube(name+" block arm",(0,0,0),(.34,.42,.94),top,.045); a.parent=p; a.location=(0,0,-.43); arms.append(p)
+  hand=cube(name+" hand",(0,0,0),(.34,.38,.28),skin,.045); hand.parent=p; hand.location=(0,-.005,-.92)
+  lp=bpy.data.objects.new(name+" leg pivot",None); s.collection.objects.link(lp); lp.parent=root; lp.location=(side*.25,0,1.08)
+  l=cube(name+" block leg",(0,0,0),(.39,.44,.92),pants,.035); l.parent=lp; l.location=(0,0,-.43); legs.append(lp)
+  foot=cube(name+" shoe",(0,0,0),(.43,.58,.22),shoes,.045); foot.parent=lp; foot.location=(0,-.09,-.91)
  return root,arms,legs
 hero,ha,hl=character("YOU",-.7,-2.2,shirt)
 neighbor,na,nl=character("Neighbor",2.0,-1.2,blue)
@@ -121,7 +165,7 @@ handle=cube("Door handle",(-2.48,-1.13,1.38),(.12,.12,.12),gold,.04)
 handle.parent=hinge; handle.location=(1.24,-.02,-.02)
 for hz in [.45,1.35,2.35]:
  cube("Door hinge detail",(-3.72,-1.13,hz),(.08,.06,.22),black,.02)
-for f,ang in [(1,0),(70,0),(95,-1.15),(125,0),(960,0)]:
+for f,ang in [(1,0),(210,0),(245,-1.15),(300,-1.15),(330,0),(960,0)]:
  hinge.rotation_euler[2]=ang; hinge.keyframe_insert(data_path="rotation_euler",frame=timeline_frame(f))
 # Hero reacts, signals, and finally dances. Each beat is visible in the actual camera cuts.
 for f,loc in [(1,(-.7,-2.2,0)),(250,(-.7,-2.2,0)),(410,(-.7,-2.2,.1)),(620,(-.7,-2.2,0)),(790,(.4,-2.2,0)),(820,(.4,-2.2,.18)),(850,(.4,-2.2,0)),(880,(.4,-2.2,.18)),(920,(.4,-2.2,0)),(960,(.4,-2.2,.1))]:
@@ -201,9 +245,15 @@ if RENDER_MODE=="preview":
  # Sample story beats mid-action, not only the instant a camera cut begins.
  sample_source_frames=[1,100,245,325,410,500,830,940]
  sample_frames=[min(TARGET_END,max(1,timeline_frame(frame))) for frame in sample_source_frames]
- s.render.resolution_percentage=35
- print(f"Starting SAFE PREVIEW: {len(sample_frames)} sampled frames at 180x320 internal resolution; no video render.",flush=True)
+ s.render.resolution_percentage=55
+ print(f"Starting SAFE PREVIEW: {len(sample_frames)} sampled frames at 396x704 internal resolution; no video render.",flush=True)
+ shot_plan=scaled_shot_plan(TARGET_END)
  for index,frame in enumerate(sample_frames,1):
+  active_camera=shot_plan[0][1]
+  for cut_frame,camera_name in shot_plan:
+   if cut_frame<=frame: active_camera=camera_name
+   else: break
+  s.camera=cameras[active_camera]
   s.frame_set(frame); s.render.filepath=str(preview_dir/f"preview_{index:02d}.png")
   bpy.ops.render.render(write_still=True)
   pct=100*index/len(sample_frames); filled=int(pct//5); bar="#"*filled+"-"*(20-filled)
