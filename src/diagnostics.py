@@ -3,6 +3,8 @@ import json
 import os
 import shutil
 import subprocess
+import selectors
+import time
 from pathlib import Path
 
 
@@ -49,29 +51,35 @@ def preflight(root, output):
     return report
 
 
-def run_logged(command, log_path, label, env=None):
+def run_logged(command, log_path, label, env=None, timeout_seconds=3600):
+    """Run a stage with live logs and a hard timeout."""
+    started = time.monotonic()
     with open(log_path, "w", encoding="utf-8") as log:
         log.write("$ " + " ".join(map(str, command)) + "\n")
         log.flush()
-        result = subprocess.run(command, stdout=log, stderr=subprocess.STDOUT, text=True, env=env)
-    if result.returncode:
+        process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding='utf-8', errors='replace', bufsize=1, env=env)
+        selector = selectors.DefaultSelector()
+        selector.register(process.stdout, selectors.EVENT_READ)
+        try:
+            while process.poll() is None:
+                if time.monotonic() - started > timeout_seconds:
+                    process.kill(); process.wait()
+                    raise PipelineError(f"{label} exceeded its {timeout_seconds // 60}-minute timeout. See {log_path}.")
+                for key, _ in selector.select(timeout=1):
+                    line = key.fileobj.readline()
+                    if line:
+                        log.write(line); log.flush()
+                        print(f"[{label}] {line.rstrip()}", flush=True)
+            remainder = process.stdout.read()
+            if remainder:
+                log.write(remainder); print(remainder, end='', flush=True)
+        finally:
+            selector.close(); process.stdout.close()
+    if process.returncode:
         tail = Path(log_path).read_text(encoding="utf-8", errors="replace")[-7000:]
-        hints = []
-        lowered = tail.lower()
-        patterns = {
-            "libegl": "Graphics runtime is incomplete: install libegl1 and libgl1.",
-            "no such file or directory": "A required input or runtime file is missing; inspect the first missing path above.",
-            "unknown render engine": "The Blender build does not support the configured render engine.",
-            "fcurves": "A Blender animation API compatibility issue was detected.",
-            "encoder": "The requested FFmpeg encoder may be unavailable.",
-            "no frames": "Blender did not produce the expected image sequence.",
-        }
-        for needle, hint in patterns.items():
-            if needle in lowered:
-                hints.append(hint)
-        raise PipelineError(f"{label} failed (exit {result.returncode}).\n" + "\n".join(hints) + "\nLog tail:\n" + tail)
-    return result
-
+        raise PipelineError(f"{label} failed (exit {process.returncode}).\nLog tail:\n" + tail)
+    print(f"{label} completed in {(time.monotonic() - started) / 60:.1f} minutes.", flush=True)
+    return process
 
 def validate_frames(output):
     frames = sorted(output.glob("frame_*.png"))
