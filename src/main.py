@@ -1,182 +1,212 @@
 import json
-import re
+import math
+import os
 import subprocess
 import textwrap
-from datetime import datetime, timezone
+import urllib.request
+import wave
 from pathlib import Path
+
+import numpy as np
+import soundfile as sf
 from PIL import Image, ImageDraw, ImageFont
+from kokoro_onnx import Kokoro
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "output"
-SLIDES = OUT / "slides"
-PIPER = Path("/tmp/piper")
-OUT.mkdir(exist_ok=True)
-SLIDES.mkdir(exist_ok=True)
-PIPER.mkdir(exist_ok=True)
+FRAMES = OUT / "frames"
+MODELS = Path("/tmp/kokoro-models")
 W, H, FPS = 1080, 1920, 30
-VOICE = "en_US-lessac-medium"
-BG = (9, 16, 29)
-PANEL = (20, 34, 55)
-ACCENT = (83, 224, 194)
-WHITE = (247, 249, 252)
-MUTED = (184, 198, 216)
+VOICE = os.getenv("VOICE", "am_adam")
+MODEL_URL = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/"
+MODEL_PATH = MODELS / "kokoro-v1.0.onnx"
+VOICES_PATH = MODELS / "voices-v1.0.bin"
 
+BG = (8, 13, 25)
+INK = (15, 24, 40)
+PANEL = (23, 37, 58)
+WHITE = (248, 249, 252)
+MUTED = (184, 198, 215)
+LIME = (190, 245, 91)
+PINK = (255, 112, 139)
+GOLD = (255, 197, 87)
+BLUE = (89, 181, 255)
 
-def choose_script():
-    scripts = json.loads((ROOT / "scripts.json").read_text())
-    day = datetime.now(timezone.utc).date().toordinal()
-    return scripts[day % len(scripts)]
-
-
-def font(size, bold=False):
-    name = "DejaVuSans-Bold.ttf" if bold else "DejaVuSans.ttf"
-    return ImageFont.truetype("/usr/share/fonts/truetype/dejavu/" + name, size)
-
-
-def centered(draw, xy, text, fnt, fill):
-    box = draw.textbbox((0, 0), text, font=fnt)
-    draw.text((xy[0] - (box[2] - box[0]) / 2, xy[1]), text, font=fnt, fill=fill)
-
-
-def rounded(draw, box, fill, outline=None, radius=28, width=3):
-    draw.rounded_rectangle(box, radius=radius, fill=fill, outline=outline, width=width)
-
-
-def draw_visual(draw, idx, scene, video_title):
-    key = (video_title + ' ' + scene.get('heading', '') + ' ' + scene.get('caption', '')).lower()
-    rounded(draw, (76, 300, 1004, 940), PANEL, (49, 73, 101), 42, 3)
-    cx, cy = 540, 610
-    if "bond" in key or "yield" in key or "coupon" in key or "interest" in key:
-        coral = (255, 151, 132)
-        if idx == 1:
-            rounded(draw, (260, 390, 820, 810), (30, 53, 78), ACCENT, 34, 4)
-            centered(draw, (540, 455), "BOND CERTIFICATE", font(38, True), WHITE)
-            centered(draw, (540, 570), "COUPON", font(30, True), MUTED)
-            centered(draw, (540, 635), "5%  •  FIXED", font(56, True), ACCENT)
-            centered(draw, (540, 735), "Payment terms stay the same", font(25), WHITE)
-        elif idx == 2:
-            rounded(draw, (140, 420, 485, 780), (30, 53, 78), ACCENT, 28, 4)
-            rounded(draw, (595, 420, 940, 780), (30, 53, 78), coral, 28, 4)
-            centered(draw, (312, 480), "OLD BOND", font(32, True), WHITE)
-            centered(draw, (312, 600), "5%", font(76, True), ACCENT)
-            centered(draw, (767, 480), "NEW BOND", font(32, True), WHITE)
-            centered(draw, (767, 600), "7%", font(76, True), coral)
-            centered(draw, (540, 835), "Illustrative yields", font(29, True), WHITE)
-        elif idx == 3:
-            rounded(draw, (170, 420, 910, 790), (30, 53, 78), None, 28)
-            centered(draw, (540, 485), "OLDER BOND", font(34, True), WHITE)
-            centered(draw, (540, 590), "MARKET PRICE", font(31, True), MUTED)
-            centered(draw, (540, 685), "↓  PRICE FALLS", font(54, True), coral)
-        elif idx == 4:
-            rounded(draw, (170, 420, 910, 790), (30, 53, 78), None, 28)
-            centered(draw, (540, 490), "MARKET RATES FALL", font(40, True), ACCENT)
-            centered(draw, (540, 600), "EXISTING BOND", font(34, True), WHITE)
-            centered(draw, (540, 690), "↑  PRICE MAY RISE", font(52, True), ACCENT)
-        else:
-            rounded(draw, (170, 420, 910, 790), (30, 53, 78), ACCENT, 28, 3)
-            centered(draw, (540, 490), "COUPON RATE", font(32, True), MUTED)
-            centered(draw, (540, 590), "DOES NOT CHANGE", font(48, True), WHITE)
-            centered(draw, (540, 690), "when market price moves", font(30), ACCENT)
-    elif "inflation" in key or "basket" in key or "price" in key:
-        items = [("FOOD", 220, 470), ("HOME", 540, 470), ("TRAVEL", 860, 470), ("CARE", 380, 730), ("GOODS", 700, 730)]
-        for label, x, y in items:
-            rounded(draw, (x-115, y-75, x+115, y+75), (31, 54, 79), (68, 100, 130), 24, 3)
-            centered(draw, (x, y-22), label, font(30, True), WHITE)
-        centered(draw, (540, 860), "A BASKET, NOT ONE PRICE", font(32, True), ACCENT)
-    elif "scarcity" in key or "supply" in key or "demand" in key:
-        for x in (260, 410, 560, 710, 860):
-            rounded(draw, (x-48, 430, x+48, 590), (44, 76, 105), ACCENT, 15, 3)
-        centered(draw, (540, 675), "SUPPLY", font(42, True), WHITE)
-        draw.line((210, 770, 870, 770), fill=(255, 164, 139), width=10)
-        draw.polygon([(870,770),(830,740),(830,800)], fill=(255,164,139))
-        centered(draw, (540, 820), "FEWER UNITS • COMPETING BUYERS", font(28, True), ACCENT)
-    elif "opportunity" in key or "choice" in key or "cost" in key:
-        rounded(draw, (150, 430, 490, 760), (32, 58, 83), ACCENT, 28, 4)
-        rounded(draw, (590, 430, 930, 760), (32, 58, 83), (255, 164, 139), 28, 4)
-        centered(draw, (320, 520), "OPTION A", font(42, True), WHITE)
-        centered(draw, (320, 620), "CHOOSE", font(34, True), ACCENT)
-        centered(draw, (760, 520), "OPTION B", font(42, True), WHITE)
-        centered(draw, (760, 620), "GIVE UP", font(34, True), (255, 164, 139))
-        centered(draw, (540, 830), "THE NEXT-BEST ALTERNATIVE", font(31, True), WHITE)
-    else:
-        # Generic concept flow, distinct numbered cards rather than a fake market chart.
-        labels = ["IDEA", "CHOICE", "RESULT"]
-        for i, label in enumerate(labels):
-            x = 235 + i * 305
-            rounded(draw, (x-125, 500, x+125, 730), (31, 55, 81), ACCENT, 30, 3)
-            centered(draw, (x, 555), str(i+1), font(58, True), ACCENT)
-            centered(draw, (x, 645), label, font(27, True), WHITE)
-            if i < 2:
-                draw.line((x+135, 615, x+170, 615), fill=MUTED, width=8)
-                draw.polygon([(x+170,615),(x+150,600),(x+150,630)], fill=MUTED)
-
-
-def make_slide(scene, idx, title):
-    im = Image.new("RGB", (W, H), BG)
-    d = ImageDraw.Draw(im)
-    # Brand header and section marker
-    rounded(d, (64, 70, 1016, 165), (22, 38, 60), None, 32)
-    d.text((100, 98), "THE MARGIN MINUTE", font=font(32, True), fill=ACCENT)
-    d.text((885, 100), f"{idx:02d} / 05", font=font(28, True), fill=MUTED)
-    d.rounded_rectangle((100, 205, 980, 218), radius=6, fill=(40, 58, 82))
-    d.rounded_rectangle((100, 205, 100 + int(880*idx/5), 218), radius=6, fill=ACCENT)
-    draw_visual(d, idx, scene, title)
-    # Text hierarchy
-    d.text((100, 1030), "THE BIG IDEA", font=font(25, True), fill=ACCENT)
-    heading = textwrap.wrap(scene["heading"], width=25)
-    y = 1090
-    for line in heading[:2]:
-        d.text((95, y), line, font=font(64, True), fill=WHITE)
-        y += 82
-    caption = textwrap.wrap(scene["caption"], width=37)
-    y += 35
-    for line in caption[:3]:
-        d.text((100, y), line, font=font(39), fill=MUTED)
-        y += 60
-    rounded(d, (78, 1490, 1002, 1600), (21, 36, 57), (49, 73, 101), 28, 2)
-    d.text((112, 1526), "ECONOMICS  •  FINANCE  •  EXPLAINED", font=font(25, True), fill=ACCENT)
-    return im
+OUT.mkdir(exist_ok=True)
+FRAMES.mkdir(exist_ok=True)
+MODELS.mkdir(exist_ok=True)
 
 
 def run(args, **kwargs):
     subprocess.run(args, check=True, **kwargs)
 
 
-def probe_duration(path):
-    result = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration",
-                             "-of", "default=noprint_wrappers=1:nokey=1", str(path)],
-                            capture_output=True, text=True, check=True)
-    return float(result.stdout.strip())
+def get_font(size, bold=False):
+    path = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf" if bold else "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+    return ImageFont.truetype(path, size)
 
 
-def srt_time(seconds):
-    ms = int(round(seconds * 1000))
-    h, ms = divmod(ms, 3600000)
-    m, ms = divmod(ms, 60000)
-    s, ms = divmod(ms, 1000)
-    return f"{h:02}:{m:02}:{s:02},{ms:03}"
+def center(draw, xy, text, fnt, fill):
+    box = draw.textbbox((0, 0), text, font=fnt)
+    draw.text((xy[0] - (box[2] - box[0]) / 2, xy[1]), text, font=fnt, fill=fill)
 
 
-def make_subtitles(text, duration):
-    # Explicit ASS canvas and line breaks keep captions readable on a 9:16 frame.
-    words = re.findall(r"\S+", text.strip())
-    chunks, current = [], []
-    for word in words:
-        current.append(word)
-        if len(current) >= 6 or word.endswith((".", "?", "!", ";", ":")):
-            chunks.append(" ".join(current))
-            current = []
-    if current:
-        chunks.append(" ".join(current))
-    weights = [max(1, len(chunk.split())) for chunk in chunks]
-    total = sum(weights)
-    def ass_time(value):
-        centis = int(round(value * 100))
-        h, rem = divmod(centis, 360000)
-        m, rem = divmod(rem, 6000)
-        sec, cs = divmod(rem, 100)
-        return f"{h}:{m:02}:{sec:02}.{cs:02}"
-    header = """[Script Info]
+def rounded(draw, box, fill, outline=None, radius=30, width=3):
+    draw.rounded_rectangle(box, radius=radius, fill=fill, outline=outline, width=width)
+
+
+def fit_lines(text, width=28):
+    return textwrap.wrap(text, width=width)
+
+
+def draw_raccoon(draw, x, y, scale=1.0, pose="sneak"):
+    # Original recurring character: a tiny subscription "mob boss".
+    def p(v): return int(v * scale)
+    # trench coat
+    rounded(draw, (x-p(105), y-p(5), x+p(105), y+p(225)), (54, 65, 86), (8, 12, 22), p(42), p(6))
+    draw.polygon([(x-p(72), y+p(25)), (x, y+p(145)), (x+p(72), y+p(25))], fill=(35, 44, 62))
+    # head and ears
+    draw.ellipse((x-p(100), y-p(165), x-p(42), y-p(105)), fill=(112, 119, 130), outline=(8,12,22), width=p(5))
+    draw.ellipse((x+p(42), y-p(165), x+p(100), y-p(105)), fill=(112, 119, 130), outline=(8,12,22), width=p(5))
+    draw.ellipse((x-p(95), y-p(175), x+p(95), y+p(25)), fill=(145, 151, 160), outline=(8,12,22), width=p(6))
+    # face mask
+    draw.polygon([(x-p(90),y-p(90)),(x-p(42),y-p(130)),(x,y-p(95)),(x+p(42),y-p(130)),(x+p(90),y-p(90)),(x+p(55),y-p(35)),(x,y-p(55)),(x-p(55),y-p(35))], fill=(35,42,55))
+    draw.ellipse((x-p(48), y-p(100), x-p(18), y-p(70)), fill=WHITE)
+    draw.ellipse((x+p(18), y-p(100), x+p(48), y-p(70)), fill=WHITE)
+    draw.ellipse((x-p(38), y-p(92), x-p(23), y-p(77)), fill=(10,14,22))
+    draw.ellipse((x+p(23), y-p(92), x+p(38), y-p(77)), fill=(10,14,22))
+    draw.ellipse((x-p(12), y-p(54), x+p(12), y-p(36)), fill=(20,22,28))
+    # tie
+    draw.polygon([(x-p(18),y+p(25)),(x+p(18),y+p(25)),(x+p(12),y+p(90)),(x,y+p(112)),(x-p(12),y+p(90))], fill=PINK)
+    # tail
+    draw.arc((x+p(55),y+p(75),x+p(220),y+p(265)), 210, 35, fill=(145,151,160), width=p(35))
+    for offset in (0, 55, 110):
+        draw.arc((x+p(65+offset),y+p(105),x+p(195),y+p(250)), 210, 35, fill=(45,52,65), width=p(12))
+    # briefcase or cash
+    if pose in ("briefcase", "caught"):
+        rounded(draw,(x-p(170),y+p(120),x-p(65),y+p(205)),(36,45,61),GOLD,p(12),p(5))
+        draw.rectangle((x-p(132),y+p(112),x-p(100),y+p(127)),fill=GOLD)
+        center(draw,(x-p(118),y+p(145)),"$",get_font(p(36),True),LIME)
+
+
+def background():
+    im = Image.new("RGB", (W,H), BG)
+    d = ImageDraw.Draw(im)
+    # subtle vertical glow bands and grain-free graphic texture
+    for y in range(0,H,120):
+        d.line((0,y,W,y), fill=(12,19,33), width=2)
+    return im
+
+
+def scene_art(scene, idx, total):
+    im = background()
+    d = ImageDraw.Draw(im)
+    # Brand chip, restrained and consistent.
+    rounded(d,(58,62,440,132),(24,38,57),None,28)
+    d.text((88,82),"THE MARGIN MINUTE",font=get_font(25,True),fill=LIME)
+    d.text((930,83),f"{idx:02d}/{total:02d}",font=get_font(25,True),fill=MUTED)
+    kind = scene["visual"]
+    if kind == "hook":
+        # Bank account as a vault; raccoon sneaks out with the cash.
+        rounded(d,(100,330,980,1110),PANEL,(48,67,91),52,4)
+        rounded(d,(250,520,830,950),(12,20,34),LIME,42,8)
+        d.ellipse((420,625,660,865),outline=GOLD,width=24)
+        d.ellipse((485,690,595,800),fill=GOLD)
+        draw_raccoon(d,700,610,1.28,"briefcase")
+        center(d,(540,390),"YOUR BANK ACCOUNT",get_font(42,True),WHITE)
+        center(d,(540,1020),"UNDER NEW MANAGEMENT",get_font(32,True),PINK)
+    elif kind == "drips":
+        rounded(d,(100,330,980,1110),PANEL,(48,67,91),52,4)
+        draw_raccoon(d,540,530,1.12,"sneak")
+        # tiny recurring charges falling into his coat pocket
+        for x,y,label in [(240,650,"$9"),(830,700,"$12"),(290,900,"$8"),(820,930,"$15")]:
+            d.ellipse((x-58,y-58,x+58,y+58),fill=GOLD,outline=WHITE,width=5)
+            center(d,(x,y-22),label,get_font(30,True),INK)
+        center(d,(540,1040),"JUST A FEW DOLLARS...",get_font(34,True),WHITE)
+    elif kind == "subscriptions":
+        rounded(d,(100,330,980,1110),PANEL,(48,67,91),52,4)
+        labels=[("STREAM",PINK),("MUSIC",LIME),("GYM",BLUE),("CLOUD",GOLD)]
+        for i,(label,col) in enumerate(labels):
+            x=205+i*225
+            rounded(d,(x-88,520,x+88,750),(37,53,75),col,28,6)
+            center(d,(x,585),label,get_font(24,True),WHITE)
+            center(d,(x,660),"$10",get_font(44,True),col)
+        draw_raccoon(d,540,900,.72,"sneak")
+    elif kind == "monthly":
+        rounded(d,(100,330,980,1110),PANEL,(48,67,91),52,4)
+        center(d,(540,475),"6 SUBSCRIPTIONS",get_font(43,True),WHITE)
+        center(d,(540,635),"×  $10",get_font(82,True),LIME)
+        d.line((290,755,790,755),fill=MUTED,width=5)
+        center(d,(540,810),"=  $60 / MONTH",get_font(58,True),GOLD)
+        center(d,(540,965),"THE LITTLE CHARGES ADD UP",get_font(28,True),MUTED)
+    elif kind == "yearly":
+        rounded(d,(100,330,980,1110),PANEL,(48,67,91),52,4)
+        center(d,(540,455),"$60 × 12 MONTHS",get_font(43,True),WHITE)
+        center(d,(540,635),"$720",get_font(142,True),LIME)
+        center(d,(540,810),"IN ONE YEAR",get_font(43,True),GOLD)
+        draw_raccoon(d,540,970,.62,"briefcase")
+    elif kind == "autopilot":
+        rounded(d,(100,330,980,1110),PANEL,(48,67,91),52,4)
+        # Calendar and auto-renew loop
+        rounded(d,(220,455,860,900),(32,48,70),BLUE,32,5)
+        d.rectangle((220,455,860,565),fill=BLUE)
+        for row in range(3):
+            for col in range(5):
+                x=300+col*115; y=635+row*75
+                rounded(d,(x-28,y-22,x+28,y+22),(57,75,99),None,10)
+        center(d,(540,985),"RENEWS WHILE YOU SLEEP",get_font(32,True),PINK)
+    elif kind == "audit":
+        rounded(d,(100,330,980,1110),PANEL,(48,67,91),52,4)
+        center(d,(540,450),"THE 60-SECOND AUDIT",get_font(42,True),LIME)
+        for i,label in enumerate(["OPEN YOUR BANK APP","FIND RECURRING CHARGES","CANCEL WHAT YOU DON'T USE"]):
+            y=570+i*145
+            rounded(d,(190,y,890,y+100),(31,49,70),None,24)
+            d.ellipse((225,y+24,278,y+77),outline=LIME,width=6)
+            d.line((237,y+51,250,y+64),fill=LIME,width=6)
+            d.line((250,y+64,269,y+36),fill=LIME,width=6)
+            d.text((310,y+29),label,font=get_font(24,True),fill=WHITE)
+    elif kind == "payoff":
+        rounded(d,(100,330,980,1110),PANEL,(48,67,91),52,4)
+        draw_raccoon(d,540,565,1.28,"caught")
+        # red "cancelled" stamp
+        d.rounded_rectangle((260,925,820,1040),radius=24,outline=PINK,width=9)
+        center(d,(540,950),"SUBSCRIPTION",get_font(30,True),WHITE)
+        center(d,(540,995),"MAFIA: BUSTED",get_font(42,True),PINK)
+    # Large hook/scene phrase, but never a duplicate of captions.
+    title=scene.get("screen_title","")
+    if title:
+        lines=fit_lines(title,22)[:2]
+        y=1220
+        for line in lines:
+            center(d,(540,y),line,get_font(54,True),WHITE)
+            y+=70
+    # Thin progress line.
+    d.rounded_rectangle((78,1450,1002,1462),radius=6,fill=(36,51,72))
+    d.rounded_rectangle((78,1450,78+int(924*idx/total),1462),radius=6,fill=LIME)
+    return im
+
+
+def download_model():
+    for path,name in [(MODEL_PATH,"kokoro-v1.0.onnx"),(VOICES_PATH,"voices-v1.0.bin")]:
+        if not path.exists():
+            print("Downloading",name)
+            urllib.request.urlretrieve(MODEL_URL+name,path)
+
+
+def synthesize(tts, text, voice, output_path):
+    audio, sr = tts.create(text, voice=voice, speed=1.04, lang="en-us")
+    sf.write(str(output_path),audio,sr,subtype="PCM_16")
+    return float(len(audio))/sr, sr
+
+
+def ass_time(seconds):
+    cs=int(round(seconds*100))
+    h,cs=divmod(cs,360000); m,cs=divmod(cs,6000); s,cs=divmod(cs,100)
+    return f"{h}:{m:02}:{s:02}.{cs:02}"
+
+
+def make_captions(scenes, durations):
+    header="""[Script Info]
 ScriptType: v4.00+
 PlayResX: 1080
 PlayResY: 1920
@@ -185,79 +215,80 @@ ScaledBorderAndShadow: yes
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Default,DejaVu Sans,44,&H00FFFFFF,&H0000FFFF,&H00101825,&H9909101D,-1,0,0,0,100,100,0,0,3,3,0,2,80,80,450,1
+Style: Default,DejaVu Sans,60,&H00FFFFFF,&H00FFFFFF,&H00101825,&HAA08101D,-1,0,0,0,100,100,0,0,1,5,2,2,80,80,250,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 """
-    cursor = 0.0
-    events = []
-    for chunk, weight in zip(chunks, weights):
-        start = cursor
-        cursor += duration * weight / total
-        safe_words = chunk.replace("{", "(").replace("}", ")").split()
-        # Two short lines, centered inside the mobile-safe caption area.
-        lines = [" ".join(safe_words[:2]), " ".join(safe_words[2:])]
-        safe = r"\N".join(line for line in lines if line)
-        events.append(f"Dialogue: 0,{ass_time(start)},{ass_time(cursor)},Default,,80,80,450,,{safe}")
-    path = OUT / "captions.ass"
-    path.write_text(header + "\n".join(events) + "\n", encoding="utf-8")
-    return path
+    events=[]; cursor=0.0
+    for scene,duration in zip(scenes,durations):
+        words=scene["narration"].split()
+        chunks=[]
+        for i in range(0,len(words),4):
+            chunks.append(" ".join(words[i:i+4]))
+        weights=[max(1,len(x.split())) for x in chunks]
+        total=sum(weights)
+        for chunk,weight in zip(chunks,weights):
+            start=cursor
+            cursor += duration*weight/total
+            safe=chunk.replace("{","(").replace("}",")")
+            events.append(f"Dialogue: 0,{ass_time(start)},{ass_time(cursor)},Default,,80,80,250,,{safe}")
+    (OUT/"captions.ass").write_text(header+"\n".join(events)+"\n",encoding="utf-8")
 
 
-def build_video(data):
-    model = PIPER / f"{VOICE}.onnx"
-    config = PIPER / f"{VOICE}.onnx.json"
-    base = "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/lessac/medium/"
-    if not model.exists():
-        run(["curl", "-L", "--fail", base + f"{VOICE}.onnx", "-o", str(model)])
-    if not config.exists():
-        run(["curl", "-L", "--fail", base + f"{VOICE}.onnx.json", "-o", str(config)])
-    narration = OUT / "narration.wav"
-    run(["piper", "--model", str(model), "--config", str(config), "--output_file", str(narration)],
-        input=data["narration"].encode())
-    duration = probe_duration(narration)
-    captions = make_subtitles(data["narration"], duration)
-    per_scene = duration / len(data["scenes"])
-    segment_paths = []
-    for i, scene in enumerate(data["scenes"], 1):
-        image_path = SLIDES / f"slide_{i}.png"
-        make_slide(scene, i, data["title"]).save(image_path)
-        segment = OUT / f"segment_{i}.mp4"
-        frames = max(1, round(per_scene * FPS))
-        # Gentle Ken Burns push-in gives each illustrated scene movement.
-        vf = f"zoompan=z='min(zoom+0.00055,1.08)':d=1:s={W}x{H}:fps={FPS},format=yuv420p"
-        run(["ffmpeg", "-y", "-loop", "1", "-i", str(image_path), "-t", f"{per_scene:.3f}",
-             "-vf", vf, "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "22",
-             str(segment)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        segment_paths.append(segment)
-    concat_file = OUT / "segments.txt"
-    concat_file.write_text("\n".join(f"file '{p.as_posix()}'" for p in segment_paths) + "\n")
-    silent = OUT / "silent.mp4"
-    run(["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(concat_file),
-         "-c", "copy", str(silent)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    video = OUT / "the-margin-minute.mp4"
-    subtitle_filter = "subtitles=output/captions.ass"
-    run(["ffmpeg", "-y", "-i", str(silent), "-i", str(narration), "-vf", subtitle_filter,
-         "-map", "0:v:0", "-map", "1:a:0", "-c:v", "libx264", "-preset", "veryfast",
-         "-crf", "22", "-c:a", "aac", "-b:a", "160k", "-shortest",
-         "-movflags", "+faststart", str(video)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    return video
+def build():
+    data=json.loads((ROOT/"scripts.json").read_text())[0]
+    download_model()
+    tts=Kokoro(str(MODEL_PATH),str(VOICES_PATH))
+    try:
+        scenes=data["scenes"]
+        durations=[]; audios=[]; sample_rate=None
+        for i,scene in enumerate(scenes,1):
+            wav=OUT/f"voice_{i:02d}.wav"
+            duration,sr=synthesize(tts,scene["narration"],VOICE,wav)
+            durations.append(duration); audios.append(wav); sample_rate=sr
+            art=scene_art(scene,i,len(scenes))
+            art.save(FRAMES/f"scene_{i:02d}.png")
+        # A second voice sample is included so the creator can compare the voice direction.
+        audition="There's a tiny criminal living in your bank account. He doesn't steal a thousand dollars at once. He takes nine bucks here, twelve bucks there."
+        for audition_voice in ("am_adam","af_heart"):
+            audio,sr=tts.create(audition,voice=audition_voice,speed=1.04,lang="en-us")
+            sf.write(str(OUT/f"voice_audition_{audition_voice}.wav"),audio,sr,subtype="PCM_16")
+        make_captions(scenes,durations)
+        narration=OUT/"narration.wav"
+        run(["ffmpeg","-y",*sum(([ "-i",str(p)] for p in audios),[]),"-filter_complex",
+             f"concat=n={len(audios)}:v=0:a=1[out]","-map","[out]",str(narration)],
+             stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+        segments=[]
+        for i,duration in enumerate(durations,1):
+            img=FRAMES/f"scene_{i:02d}.png"
+            seg=OUT/f"segment_{i:02d}.mp4"
+            frames=max(1,round(duration*FPS))
+            # Distinct crop movement per scene, gentle enough to preserve caption legibility.
+            zoom=f"zoompan=z='min(zoom+0.0007,1.055)':d=1:s={W}x{H}:fps={FPS},format=yuv420p"
+            run(["ffmpeg","-y","-loop","1","-i",str(img),"-t",f"{duration:.3f}","-vf",zoom,
+                 "-an","-c:v","libx264","-preset","veryfast","-crf","20",str(seg)],
+                stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+            segments.append(seg)
+        concat=OUT/"segments.txt"
+        concat.write_text("\n".join(f"file '{p.as_posix()}'" for p in segments)+"\n")
+        silent=OUT/"silent.mp4"
+        run(["ffmpeg","-y","-f","concat","-safe","0","-i",str(concat),"-c","copy",str(silent)],
+            stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+        final=OUT/"the-margin-minute.mp4"
+        run(["ffmpeg","-y","-i",str(silent),"-i",str(narration),"-vf","subtitles=output/captions.ass",
+             "-map","0:v:0","-map","1:a:0","-c:v","libx264","-preset","veryfast","-crf","20",
+             "-c:a","aac","-b:a","160k","-shortest","-movflags","+faststart",str(final)],
+            stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+        metadata={"title":data["title"],"description":data["description"],"video_file":final.name,
+                  "voice":VOICE,"format":"1080x1920 vertical","duration_seconds":round(sum(durations),2),
+                  "sources":data["sources"],"production_notes":"Original illustrated raccoon character, scene-specific motion graphics, Kokoro TTS, phrase captions. Review the two voice auditions before publishing."}
+        (OUT/"metadata.json").write_text(json.dumps(metadata,indent=2))
+        print("Preview ready:",final)
+        print("Voice auditions:",OUT/"voice_audition_am_adam.wav",OUT/"voice_audition_af_heart.wav")
+    finally:
+        tts.voices.close()
 
 
-def main():
-    data = choose_script()
-    if len(data.get("scenes", [])) != 5:
-        raise ValueError("Each script must contain exactly five scenes.")
-    OUT.joinpath("script.json").write_text(json.dumps(data, indent=2))
-    video = build_video(data)
-    metadata = {"title": data["title"], "description": data["description"],
-                "sources": data.get("sources", []), "video_file": video.name,
-                "format": "1080x1920 vertical", "captions": "phrase-synchronized ASS captions, bottom aligned and sized for 1080x1920",
-                "visuals": "scene-specific illustrated graphics with gentle zoom animation"}
-    OUT.joinpath("metadata.json").write_text(json.dumps(metadata, indent=2))
-    print("Preview ready:", video)
-
-
-if __name__ == "__main__":
-    main()
+if __name__=="__main__":
+    build()
