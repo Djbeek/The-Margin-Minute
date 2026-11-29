@@ -30,7 +30,7 @@ jobs:
           pip install -r requirements.txt
       - name: Validate source and episode content
         run: |
-          python -m py_compile src/main.py src/in_this_town_scene.py src/diagnostics.py src/timeline.py scripts/validate_content.py scripts/test_diagnostics.py scripts/test_timeline.py
+          python -m py_compile src/main.py src/in_this_town_scene.py src/diagnostics.py src/timeline.py src/shot_plan.py scripts/validate_content.py scripts/test_diagnostics.py scripts/test_timeline.py scripts/test_shot_plan.py
           python -m json.tool scripts.json > /dev/null
           python -m json.tool episode_bank.json > /dev/null
           python -m json.tool season_one_scripts.json > /dev/null
