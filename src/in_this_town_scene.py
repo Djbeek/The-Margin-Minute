@@ -270,6 +270,15 @@ if RENDER_MODE=="preview":
   pct=100*index/len(sample_frames); filled=int(pct//5); bar="#"*filled+"-"*(20-filled)
   print(f"PREVIEW_PROGRESS [{bar}] {pct:5.1f}% sample={index}/{len(sample_frames)} source_frame={frame}",flush=True)
  print("PREVIEW_RENDER_COMPLETE",flush=True)
+elif RENDER_MODE=="repair":
+ missing=[int(value) for value in os.getenv("FRAME_LIST","").split(",") if value.strip()]
+ if not missing: raise RuntimeError("RENDER_MODE=repair requires FRAME_LIST.")
+ for index,frame in enumerate(missing,1):
+  if frame < s.frame_start or frame > s.frame_end: raise RuntimeError(f"Repair frame {frame} is outside configured range.")
+  s.frame_set(frame)
+  s.render.filepath=str(Path(out)/f"frame_{frame:04d}.png")
+  bpy.ops.render.render(write_still=True)
+  print(f"REPAIR_PROGRESS {index}/{len(missing)} rendered frame {frame}",flush=True)
 else:
  print(f"Starting {RENDER_MODE.upper()} render: frames {s.frame_start}-{s.frame_end} at 720x1280 for {narration_seconds:.2f}s narration.",flush=True)
  bpy.ops.render.render(animation=True)
