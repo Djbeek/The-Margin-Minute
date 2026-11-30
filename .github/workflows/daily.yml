@@ -125,6 +125,37 @@ jobs:
           run-id: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[assemble-existing]') && '46337178713' || github.run_id }}
           github-token: ${{ github.token }}
           repository: ${{ github.repository }}
+      - name: Repair missing frames before assembly
+        run: |
+          python - <<'PY'
+          import math, os, subprocess
+          from pathlib import Path
+          from kokoro_onnx import Kokoro
+          from src.episode_loader import load_episode
+          root=Path.cwd(); out=root/'output'; models=Path('/tmp/kokoro-models'); models.mkdir(exist_ok=True)
+          base='https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.1/'
+          import urllib.request
+          for name in ('kokoro-v1.0.onnx','voices-v1.0.bin'):
+            p=models/name
+            if not p.exists(): urllib.request.urlretrieve(base+name,p)
+          t=Kokoro(str(models/'kokoro-v1.0.onnx'),str(models/'voices-v1.0.bin'))
+          data=load_episode(root,'pilot'); audio,sr=t.create(data['narration'],voice='am_adam',speed=0.97,lang='en-us'); t.voices.close()
+          duration=len(audio)/sr; target=max(2,math.ceil((duration+0.25)*24))
+          present=set()
+          for p in out.glob('frame_*.png'):
+            try: present.add(int(p.stem.rsplit('_',1)[1]))
+            except ValueError: pass
+          missing=[n for n in range(1,target+1) if n not in present]
+          print(f'Frame repair preflight: {len(present)} present, {len(missing)} missing, target {target}',flush=True)
+          if missing:
+            env=os.environ.copy(); env.update({'RENDER_MODE':'repair','FRAME_START':'1','FRAME_END':str(target),'FRAME_LIST':','.join(map(str,missing))})
+            cmd=['blender','-b','-t','2','--python-exit-code','1','--python',str(root/'src/in_this_town_scene.py'),'--',str(out),str(duration)]
+            subprocess.run(cmd,env=env,check=True)
+          final={int(p.stem.rsplit('_',1)[1]) for p in out.glob('frame_*.png')}
+          still=[n for n in range(1,target+1) if n not in final]
+          if still: raise SystemExit(f'Frame repair incomplete: {still[:30]}')
+          print(f'Frame repair verified: {target}/{target} frames present',flush=True)
+          PY
       - name: Synthesize narration and assemble final vertical MP4
         run: python -m src.main
         env: {EPISODE_ID: pilot, RENDER_MODE: assemble}
