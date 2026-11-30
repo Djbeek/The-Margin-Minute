@@ -1,4 +1,5 @@
 name: In This Town - Episode 1 Split Render
+# Frame range export fix: rerun full Episode 1 pipeline
 on:
   push:
     branches: [in-this-town]
