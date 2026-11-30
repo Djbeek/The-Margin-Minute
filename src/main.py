@@ -52,7 +52,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
   blender_env=os.environ.copy(); blender_env["RENDER_MODE"]="full" if render_mode in ("chunk","assemble") else render_mode
   blender_cmd=["blender","-b","-t","2","--python-exit-code","1","--python",str(ROOT/"src/in_this_town_scene.py"),"--",str(OUT),str(dur)]
   if render_mode in ("full","chunk"):
-   run_logged(blender_cmd,OUT/"blender.log","Blender "+render_mode,blender_env,timeout_seconds=3300 if render_mode in ("full","chunk") else 600)
+   run_logged(blender_cmd,OUT/"blender.log","Blender "+render_mode,blender_env,timeout_seconds=4800 if render_mode in ("full","chunk") else 600)
   if render_mode=="chunk":
    frames=sorted(OUT.glob("frame_*.png"))
    if not frames: raise PipelineError("Chunk rendered no frames.")
