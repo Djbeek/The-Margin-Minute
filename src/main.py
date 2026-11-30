@@ -12,7 +12,8 @@ def stamp(sec):
 def main():
  report={}
  try:
-  report=preflight(ROOT,OUT)
+  render_mode=os.getenv("RENDER_MODE","preview").strip().lower()
+  report=preflight(ROOT,OUT,render_mode=render_mode)
   episode_id=os.getenv("EPISODE_ID","pilot").strip() or "pilot"
   data=load_episode(ROOT,episode_id)
   report["episode_id"]=episode_id
