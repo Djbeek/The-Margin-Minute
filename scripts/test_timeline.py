@@ -38,10 +38,21 @@ class ScaleFrameTests(unittest.TestCase):
 
 
 class SceneTimelineIntegrationTests(unittest.TestCase):
+    def test_assembly_repairs_missing_frames_before_validation(self):
+        main = (ROOT / "src" / "main.py").read_text(encoding="utf-8")
+        self.assertIn('missing_frames=[n for n in range(1,target_frames+1) if n not in present]', main)
+        self.assertIn('"Repair missing frames"', main)
+
     def test_scene_frame_end_tracks_narration_duration(self):
         scene = (ROOT / "src" / "in_this_town_scene.py").read_text(encoding="utf-8")
         self.assertIn("TARGET_END=max(2, math.ceil((narration_seconds+0.25)*24))", scene)
         self.assertIn('s.frame_end=int(os.getenv("FRAME_END",str(TARGET_END)))', scene)
+
+    def test_scene_supports_repairing_specific_missing_frames(self):
+        scene = (ROOT / "src" / "in_this_town_scene.py").read_text(encoding="utf-8")
+        self.assertIn('RENDER_MODE=="repair"', scene)
+        self.assertIn('FRAME_LIST', scene)
+        self.assertIn('write_still=True', scene)
 
     def test_every_scene_keyframe_uses_scaled_timing(self):
         scene = (ROOT / "src" / "in_this_town_scene.py").read_text(encoding="utf-8")
