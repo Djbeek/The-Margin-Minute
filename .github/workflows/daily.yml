@@ -28,7 +28,7 @@ permissions:
   contents: read
   actions: read
 concurrency:
-  group: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[assemble-existing]') && 'in-this-town-assemble-existing' || 'in-this-town-render' }}
+  group: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[assemble-existing]') && format('in-this-town-assemble-{0}', github.sha) || 'in-this-town-render' }}
   cancel-in-progress: false
 jobs:
   preview:
