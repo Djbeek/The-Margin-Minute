@@ -26,8 +26,9 @@ on:
         options: [pilot]
 permissions:
   contents: read
+  actions: read
 concurrency:
-  group: in-this-town-render
+  group: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[assemble-existing]') && 'in-this-town-assemble-existing' || 'in-this-town-render' }}
   cancel-in-progress: false
 jobs:
   preview:
@@ -104,6 +105,7 @@ jobs:
           retention-days: 2
   assemble:
     needs: chunks
+    if: ${{ always() && (needs.chunks.result == 'success' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[assemble-existing]'))) }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -119,6 +121,9 @@ jobs:
           pattern: episode-1-frames-*
           path: output
           merge-multiple: true
+          run-id: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[assemble-existing]') && '46337178713' || github.run_id }}
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
       - name: Synthesize narration and assemble final vertical MP4
         run: python -m src.main
         env: {EPISODE_ID: pilot, RENDER_MODE: assemble}
