@@ -41,7 +41,7 @@ class SceneTimelineIntegrationTests(unittest.TestCase):
     def test_scene_frame_end_tracks_narration_duration(self):
         scene = (ROOT / "src" / "in_this_town_scene.py").read_text(encoding="utf-8")
         self.assertIn("TARGET_END=max(2, math.ceil((narration_seconds+0.25)*24))", scene)
-        self.assertIn("s.frame_end=TARGET_END", scene)
+        self.assertIn('s.frame_end=int(os.getenv("FRAME_END",str(TARGET_END)))', scene)
 
     def test_every_scene_keyframe_uses_scaled_timing(self):
         scene = (ROOT / "src" / "in_this_town_scene.py").read_text(encoding="utf-8")
