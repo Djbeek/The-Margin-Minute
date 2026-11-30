@@ -48,10 +48,16 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
    cur=end
   (OUT/"captions.ass").write_text(header+"\n".join(events)+"\n")
   render_mode=os.getenv("RENDER_MODE","preview").strip().lower()
-  if render_mode not in ("preview","full"): raise PipelineError("RENDER_MODE must be preview or full.")
-  blender_env=os.environ.copy(); blender_env["RENDER_MODE"]=render_mode
+  if render_mode not in ("preview","full","chunk","assemble"): raise PipelineError("Invalid RENDER_MODE.")
+  blender_env=os.environ.copy(); blender_env["RENDER_MODE"]="full" if render_mode in ("chunk","assemble") else render_mode
   blender_cmd=["blender","-b","-t","2","--python-exit-code","1","--python",str(ROOT/"src/in_this_town_scene.py"),"--",str(OUT),str(dur)]
-  run_logged(blender_cmd,OUT/"blender.log","Blender "+render_mode,blender_env,timeout_seconds=3300 if render_mode=="full" else 600)
+  if render_mode in ("full","chunk"):
+   run_logged(blender_cmd,OUT/"blender.log","Blender "+render_mode,blender_env,timeout_seconds=3300 if render_mode in ("full","chunk") else 600)
+  if render_mode=="chunk":
+   frames=sorted(OUT.glob("frame_*.png"))
+   if not frames: raise PipelineError("Chunk rendered no frames.")
+   print(f"CHUNK SUCCESS: {len(frames)} frames {frames[0].name} through {frames[-1].name}",flush=True)
+   return
   if render_mode=="preview":
    previews=sorted((OUT/"preview").glob("preview_*.png"))
    if len(previews)<8: raise PipelineError(f"Preview incomplete: {len(previews)} of 8 sample frames found.")
