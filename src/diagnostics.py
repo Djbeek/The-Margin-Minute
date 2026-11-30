@@ -21,10 +21,11 @@ def require_tool(name):
     return path
 
 
-def clear_previous_outputs(output):
-    """Remove known products from a prior run so artifacts cannot mix episodes."""
+def clear_previous_outputs(output, preserve_frames=False):
+    """Remove stale products without deleting frames needed by assemble mode."""
     output = Path(output)
-    for pattern in ("frame_*.png", "*.mp4"):
+    patterns = ("*.mp4",) if preserve_frames else ("frame_*.png", "*.mp4")
+    for pattern in patterns:
         for stale in output.glob(pattern):
             stale.unlink()
     preview_dir = output / "preview"
@@ -38,28 +39,36 @@ def clear_previous_outputs(output):
         (output / name).unlink(missing_ok=True)
 
 
-def preflight(root, output):
+def preflight(root, output, render_mode="preview"):
+    """Check only tools required by this stage and preserve inputs during assembly."""
+    mode = (render_mode or "preview").strip().lower()
+    if mode not in ("preview", "full", "chunk", "assemble"):
+        raise PipelineError(f"Invalid render mode for preflight: {mode}")
     report = {"checks": [], "repairs": [], "errors": []}
-    for tool in ("blender", "ffmpeg", "ffprobe"):
+    needs_blender = mode in ("preview", "full", "chunk")
+    required_tools = (("blender",) if needs_blender else ()) + ("ffmpeg", "ffprobe")
+    for tool in required_tools:
         path = require_tool(tool)
         report["checks"].append(f"{tool}: {path}")
-    blender = subprocess.run(["blender", "--version"], capture_output=True, text=True, check=True)
+    if needs_blender:
+        blender = subprocess.run(["blender", "--version"], capture_output=True, text=True, check=True)
+        version = blender.stdout.splitlines()[0] if blender.stdout else "Blender version unknown"
+        report["checks"].append(version)
     ffmpeg = subprocess.run(["ffmpeg", "-hide_banner", "-encoders"], capture_output=True, text=True, check=True)
-    version = blender.stdout.splitlines()[0] if blender.stdout else "Blender version unknown"
-    report["checks"].append(version)
     for codec in ("libx264", "aac"):
         if codec == "libx264" and "libx264" not in ffmpeg.stdout:
             raise PipelineError("FFmpeg is missing the libx264 encoder.")
         if codec == "aac" and " aac " not in ffmpeg.stdout:
             raise PipelineError("FFmpeg is missing the AAC encoder.")
     report["checks"].append("FFmpeg encoders: libx264, AAC")
-    for lib in ("libEGL.so.1", "libGL.so.1"):
-        found = any(Path(p).exists() for p in (f"/usr/lib/x86_64-linux-gnu/{lib}", f"/lib/x86_64-linux-gnu/{lib}"))
-        if not found:
-            raise PipelineError(f"Missing graphics runtime library: {lib}")
-        report["checks"].append(f"{lib}: present")
+    if needs_blender:
+        for lib in ("libEGL.so.1", "libGL.so.1"):
+            found = any(Path(p).exists() for p in (f"/usr/lib/x86_64-linux-gnu/{lib}", f"/lib/x86_64-linux-gnu/{lib}"))
+            if not found:
+                raise PipelineError(f"Missing graphics runtime library: {lib}")
+            report["checks"].append(f"{lib}: present")
     output.mkdir(parents=True, exist_ok=True)
-    clear_previous_outputs(output)
+    clear_previous_outputs(output, preserve_frames=(mode == "assemble"))
     os.environ.setdefault("LIBGL_ALWAYS_SOFTWARE", "1")
     os.environ.setdefault("EGL_PLATFORM", "surfaceless")
     os.environ.setdefault("PYOPENGL_PLATFORM", "egl")
