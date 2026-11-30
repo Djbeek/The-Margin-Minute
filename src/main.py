@@ -1,8 +1,8 @@
-import hashlib,json,os,subprocess,urllib.request
+import hashlib,json,math,os,subprocess,urllib.request
 from pathlib import Path
 import soundfile as sf
 from kokoro_onnx import Kokoro
-from src.diagnostics import PipelineError,preflight,run_logged,validate_frames,validate_video
+from src.diagnostics import PipelineError,preflight,require_tool,run_logged,validate_frames,validate_video
 from src.episode_loader import load_episode,output_filename
 ROOT=Path(__file__).resolve().parents[1]; OUT=ROOT/"output"; MODELS=Path("/tmp/kokoro-models")
 MODEL=MODELS/"kokoro-v1.0.onnx"; VOICES=MODELS/"voices-v1.0.bin"; URL="https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.1/"
@@ -66,6 +66,20 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
    (OUT/"metadata.json").write_text(json.dumps({"title":data["title"],"episode_id":episode_id,"mode":"preview","preview_frames":len(previews),"note":"Sampled low-resolution frames only; no full video render was run."},indent=2))
    print("PREVIEW SUCCESS: 8 sampled frames rendered. Review the preview artifact before selecting Full render.",flush=True)
   else:
+   if render_mode=="assemble":
+    frame_numbers=[]
+    for frame_path in OUT.glob("frame_*.png"):
+     try: frame_numbers.append(int(frame_path.stem.rsplit("_",1)[1]))
+     except ValueError: raise PipelineError("Unexpected frame filename: "+frame_path.name)
+    if not frame_numbers: raise PipelineError("No rendered frames were downloaded for assembly.")
+    target_frames=max(math.ceil((dur+0.25)*24),max(frame_numbers))
+    present=set(frame_numbers)
+    missing_frames=[n for n in range(1,target_frames+1) if n not in present]
+    if missing_frames:
+     require_tool("blender")
+     repair_env=os.environ.copy()
+     repair_env.update({"RENDER_MODE":"repair","FRAME_START":"1","FRAME_END":str(target_frames),"FRAME_LIST":",".join(map(str,missing_frames))})
+     run_logged(blender_cmd,OUT/"repair.log","Repair missing frames",repair_env,timeout_seconds=900)
    first_frame,frame_count=validate_frames(OUT,expected_duration=dur,fps=24)
    video_path=OUT/output_filename(data["title"])
    ffmpeg_cmd=["ffmpeg","-y","-framerate","24","-start_number",str(first_frame),"-i",str(OUT/"frame_%04d.png"),"-i",str(OUT/"narration.wav"),"-vf",f"scale=720:1280:flags=lanczos,subtitles={OUT/'captions.ass'}","-map","0:v:0","-map","1:a:0","-c:v","libx264","-preset","veryfast","-crf","18","-pix_fmt","yuv420p","-c:a","aac","-b:a","160k","-af","loudnorm=I=-16:TP=-1.5:LRA=11","-shortest","-movflags","+faststart",str(video_path)]
