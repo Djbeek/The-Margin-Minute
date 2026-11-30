@@ -32,7 +32,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   preview:
-    if: ${{ (github.event_name == 'workflow_dispatch' && inputs.render_mode == 'preview') || (github.event_name == 'push' && !contains(github.event.head_commit.message, '[full-render]')) }}
+    if: ${{ (github.event_name == 'workflow_dispatch' && inputs.render_mode == 'preview') || (github.event_name == 'push' && !contains(github.event.head_commit.message, '[full-render]') && !contains(github.event.head_commit.message, '[assemble-existing]')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -103,6 +103,7 @@ jobs:
           path: output/frame_*.png
           if-no-files-found: error
           retention-days: 2
+  # In assemble-existing mode, recover only missing frame numbers from the retained frame archive.
   assemble:
     needs: chunks
     if: ${{ always() && (needs.chunks.result == 'success' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[assemble-existing]'))) }}
