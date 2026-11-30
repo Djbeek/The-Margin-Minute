@@ -43,7 +43,7 @@ RENDER_MODE=os.getenv("RENDER_MODE","preview").strip().lower()
 s.render.resolution_x=720; s.render.resolution_y=1280; s.render.resolution_percentage=55 if RENDER_MODE=="preview" else 100
 s.render.threads_mode="FIXED"; s.render.threads=2
 if hasattr(s, "eevee") and hasattr(s.eevee, "taa_render_samples"): s.eevee.taa_render_samples=16 if RENDER_MODE=="preview" else 64
-s.render.fps=24; s.frame_start=1; s.frame_end=TARGET_END
+s.render.fps=24; s.frame_start=int(os.getenv("FRAME_START","1")); s.frame_end=int(os.getenv("FRAME_END",str(TARGET_END)))
 s.render.image_settings.file_format="PNG"; s.render.filepath=out+"/frame_"
 s.world.color=(.025,.035,.07)
 def mat(n,c,metal=0,emission=0):
@@ -271,5 +271,5 @@ if RENDER_MODE=="preview":
   print(f"PREVIEW_PROGRESS [{bar}] {pct:5.1f}% sample={index}/{len(sample_frames)} source_frame={frame}",flush=True)
  print("PREVIEW_RENDER_COMPLETE",flush=True)
 else:
- print(f"Starting FULL render: {s.frame_end} frames at 360x640 internal resolution for {narration_seconds:.2f}s narration.",flush=True)
+ print(f"Starting {RENDER_MODE.upper()} render: frames {s.frame_start}-{s.frame_end} at 720x1280 for {narration_seconds:.2f}s narration.",flush=True)
  bpy.ops.render.render(animation=True)
