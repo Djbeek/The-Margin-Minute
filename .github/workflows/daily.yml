@@ -1,5 +1,6 @@
 name: In This Town - Episode 1 Split Render
 # Frame range export fix: rerun full Episode 1 pipeline
+# Explicit artifact-recovery assembly trigger.
 on:
   push:
     branches: [in-this-town]
