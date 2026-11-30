@@ -89,7 +89,8 @@ jobs:
           idx=int(os.environ['CHUNK'])
           a=1+(total*idx)//12
           b=(total*(idx+1))//12
-          with open(os.environ['GITHUB_ENV'], 'a') as env_file:\n            env_file.write(f'FRAME_START={a}\\nFRAME_END={b}\\n')
+          with open(os.environ['GITHUB_ENV'], 'a') as env_file:
+            env_file.write(f'FRAME_START={a}\nFRAME_END={b}\n')
           PY
         env: {CHUNK: "${{ matrix.chunk }}"}
       - name: Render assigned frames
