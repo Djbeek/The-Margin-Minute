@@ -6,7 +6,7 @@ from pathlib import Path
 from unittest.mock import patch
 from types import SimpleNamespace
 
-from src.diagnostics import PipelineError, validate_frames, validate_video, clear_previous_outputs
+from src.diagnostics import PipelineError, validate_frames, validate_video, clear_previous_outputs, preflight
 
 
 def probe_result(format_duration=40.0, video_duration=40.0, audio_duration=40.0, frame_rate="24/1"):
@@ -88,6 +88,18 @@ class ValidateFramesTests(unittest.TestCase):
 
 
 class ClearPreviousOutputsTests(unittest.TestCase):
+    def test_preserve_frames_option_keeps_assembled_inputs(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            frame = root / "frame_0001.png"
+            video = root / "old.mp4"
+            frame.touch()
+            video.touch()
+            clear_previous_outputs(root, preserve_frames=True)
+            self.assertTrue(frame.exists())
+            self.assertFalse(video.exists())
+
+
     def test_removes_stale_frames_videos_and_metadata_but_keeps_unrelated_files(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
